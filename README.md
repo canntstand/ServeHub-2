@@ -11,6 +11,8 @@
 
 Проект ориентирован на **Ubuntu Server 24.04 LTS**. Развёртывание выполняется через Ansible; GUI-установщик на Go/Wails позволяет выбрать релиз, Git-тег или ветку `dev`.
 
+> Также у меня есть большое количество статей, в которых я детально разобрал основные части проекта. Почитать можно в моем профиле на [Хабре](https://habr.com/ru/users/ITsuperiorRF/articles/).
+
 ## Возможности
 
 - **Приложения:** Nextcloud, Vaultwarden, Gitea, Navidrome, Audiobookshelf, Homebox, Habitica, Actual Budget.
