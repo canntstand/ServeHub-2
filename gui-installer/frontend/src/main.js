@@ -1167,6 +1167,8 @@ window.updateProjectVersionPreview = function() {
     const summary = document.getElementById('project-version-summary');
     const warning = document.getElementById('project-version-warning');
     if (!summary || !warning) return;
+    // Не перезаписываем диагностическое сообщение, пока версии не загружены.
+    if (!projectVersionsLoaded) return;
 
     if (projectInstallState && projectInstallState.partial) {
         summary.textContent = 'В выбранном каталоге обнаружена неполная установка; автоматическая установка заблокирована.';
