@@ -641,15 +641,17 @@ func (a *App) GetProjectVersions() ProjectVersionsResult {
 		result.Message = "Не удалось загрузить опубликованные теги: " + err.Error()
 		return result
 	}
+	// Ветка dev необязательна: её отсутствие не должно блокировать
+	// загрузку опубликованных тегов и стабильного релиза.
 	var branch githubBranch
-	if err := githubJSON("/branches/dev", &branch); err != nil {
-		result.Message = "Не удалось получить commit ветки dev: " + err.Error()
-		return result
-	}
-	devSHA := strings.ToLower(strings.TrimSpace(branch.Commit.SHA))
-	if !isFullCommitSHA(devSHA) {
-		result.Message = "GitHub вернул некорректный commit SHA ветки dev."
-		return result
+	if err := githubJSON("/branches/dev", &branch); err == nil {
+		devSHA := strings.ToLower(strings.TrimSpace(branch.Commit.SHA))
+		if isFullCommitSHA(devSHA) {
+			result.Dev = ProjectVersionChoice{
+				Mode: "dev", Ref: "dev", CommitSHA: devSHA,
+				Label: "Ветка dev — последние изменения (нестабильно)",
+			}
+		}
 	}
 
 	latestSHA := ""
@@ -671,10 +673,6 @@ func (a *App) GetProjectVersions() ProjectVersionsResult {
 	result.LatestRelease = ProjectVersionChoice{
 		Mode: "release", Ref: release.TagName, CommitSHA: latestSHA,
 		Label: "Последний стабильный релиз — " + release.TagName, PublishedAt: release.PublishedAt,
-	}
-	result.Dev = ProjectVersionChoice{
-		Mode: "dev", Ref: "dev", CommitSHA: devSHA,
-		Label: "Ветка dev — последние изменения (нестабильно)",
 	}
 
 	for _, tag := range tags {
