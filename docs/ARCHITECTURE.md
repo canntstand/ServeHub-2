@@ -4,7 +4,7 @@ ServeHub-2 разделяет инфраструктуру на Edge/VPS и Work
 
 ```mermaid
 flowchart TB
-  Internet((Интернет)) -->|UDP 51820| Edge
+  Internet((Интернет)) -->|UDP 443| Edge
   Admin[Администратор] -->|VPN / AmneziaWG| Edge
   Edge[Edge / VPS<br/>10.8.0.1] <-->|Туннель 10.8.0.0/24| Workload[Workload / home server<br/>10.8.0.2]
   Workload --> Nginx[Nginx + TLS] --> Apps[Self-hosted приложения]
@@ -27,7 +27,7 @@ flowchart TB
 
 ## Сетевые границы
 
-Docker host networking используется VPN и отдельными мониторинговыми компонентами. Защита Docker-публикаций реализована не только через `INPUT`, но и через `DOCKER-USER`, поскольку публикация портов использует DNAT. `INSECURE=true` разрешает HTTP для wg-easy: порт TCP 51821 нельзя открывать публично; административный доступ предназначен для HTTPS reverse proxy через VPN. Edge принимает SSH для управления и UDP 51820 для VPN.
+Docker host networking используется VPN и отдельными мониторинговыми компонентами. Защита Docker-публикаций реализована не только через `INPUT`, но и через `DOCKER-USER`, поскольку публикация портов использует DNAT. `INSECURE=true` разрешает HTTP для wg-easy: порт TCP 51821 нельзя открывать публично; административный доступ предназначен для HTTPS reverse proxy через VPN. Edge принимает SSH для управления и UDP 443 для AmneziaWG. TCP 51821 остаётся внутренним портом панели wg-easy и не должен публиковаться.
 
 ## Hermes и границы выполнения команд
 
