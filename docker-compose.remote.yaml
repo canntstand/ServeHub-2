@@ -21,7 +21,7 @@ services:
       - INIT_USERNAME=${ADMIN_USER}
       - INIT_PASSWORD=${ADMIN_PASSWORD}
       - INIT_HOST=${VPS_PUBLIC_IP}
-      - INIT_PORT=51820
+      - INIT_PORT=${VPN_PORT:-443}
       - INIT_DNS=10.8.0.1
       - INIT_IPV4_CIDR=10.8.0.0/24
       - INIT_IPV6_CIDR=fdcc:ad94:bacf:61a4::cafe:0/112
