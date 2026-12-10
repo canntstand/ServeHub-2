@@ -143,7 +143,6 @@
         icon: si-adguard
         href: https://adguard.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: DNS и блокировка рекламы
-        siteMonitor: http://10.8.0.1:8082/
         widget:
           type: adguard
           url: http://10.8.0.1:8082
@@ -175,4 +174,3 @@
         icon: mdi-robot
         href: https://hermes.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: ИИ-агент и панель управления
-        siteMonitor: https://hermes.{{HOMEPAGE_VAR_SERVER_NAME}}/
