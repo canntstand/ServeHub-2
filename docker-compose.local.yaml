@@ -105,8 +105,6 @@ services:
       - HOMEPAGE_VAR_ADGUARD_USERNAME=${ADMIN_USER}
       - HOMEPAGE_VAR_ADGUARD_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      amnezia-client:
-        condition: service_healthy
       docker-socket-proxy:
         condition: service_started
     volumes:

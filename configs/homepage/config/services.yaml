@@ -9,36 +9,37 @@
           url: http://10.8.0.1:9090
           refreshInterval: 30000
           metrics:
-        - label: CPU
-          query: '100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle",instance="10.8.0.1:9100"}[5m])))'
-          format:
-            type: number
-            suffix: "%"
-            options:
-              maximumFractionDigits: 1
-        - label: RAM
-          query: '100 * (1 - node_memory_MemAvailable_bytes{instance="10.8.0.1:9100"} / node_memory_MemTotal_bytes{instance="10.8.0.1:9100"})'
-          format:
-            type: number
-            suffix: "%"
-            options:
-              maximumFractionDigits: 1
-        - label: Диск /
-          query: 'max by(instance) (100 * (1 - node_filesystem_avail_bytes{instance="10.8.0.1:9100",mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{instance="10.8.0.1:9100",mountpoint="/",fstype!~"tmpfs|overlay"}))'
-          format:
-            type: number
-            suffix: "%"
-            options:
-              maximumFractionDigits: 1
-        - label: Uptime
-          query: 'time() - node_boot_time_seconds{instance="10.8.0.1:9100"}'
-          format:
-            type: duration
+            - label: CPU
+              query: '100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle",instance="10.8.0.1:9100"}[5m])))'
+              format:
+                type: number
+                suffix: "%"
+                options:
+                  maximumFractionDigits: 1
+            - label: RAM
+              query: '100 * (1 - node_memory_MemAvailable_bytes{instance="10.8.0.1:9100"} / node_memory_MemTotal_bytes{instance="10.8.0.1:9100"})'
+              format:
+                type: number
+                suffix: "%"
+                options:
+                  maximumFractionDigits: 1
+            - label: Диск /
+              query: 'max by(instance) (100 * (1 - node_filesystem_avail_bytes{instance="10.8.0.1:9100",mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{instance="10.8.0.1:9100",mountpoint="/",fstype!~"tmpfs|overlay"}))'
+              format:
+                type: number
+                suffix: "%"
+                options:
+                  maximumFractionDigits: 1
+            - label: Uptime
+              query: 'time() - node_boot_time_seconds{instance="10.8.0.1:9100"}'
+              format:
+                type: duration
 
     - Workload / Home Server:
         icon: mdi-home-server
         href: https://grafana.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Локальный сервер · 10.8.0.2
+        siteMonitor: http://10.8.0.2:9100/metrics
         widget:
           type: prometheusmetric
           url: http://10.8.0.1:9090
@@ -46,29 +47,29 @@
           metrics:
         - label: CPU
           query: '100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle",instance="10.8.0.2:9100"}[5m])))'
-          format:
-            type: number
-            suffix: "%"
-            options:
-              maximumFractionDigits: 1
+              format:
+                type: number
+                suffix: "%"
+                options:
+                  maximumFractionDigits: 1
         - label: RAM
           query: '100 * (1 - node_memory_MemAvailable_bytes{instance="10.8.0.2:9100"} / node_memory_MemTotal_bytes{instance="10.8.0.2:9100"})'
-          format:
-            type: number
-            suffix: "%"
-            options:
-              maximumFractionDigits: 1
+              format:
+                type: number
+                suffix: "%"
+                options:
+                  maximumFractionDigits: 1
         - label: Диск /
           query: 'max by(instance) (100 * (1 - node_filesystem_avail_bytes{instance="10.8.0.2:9100",mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{instance="10.8.0.2:9100",mountpoint="/",fstype!~"tmpfs|overlay"}))'
-          format:
-            type: number
-            suffix: "%"
-            options:
-              maximumFractionDigits: 1
+              format:
+                type: number
+                suffix: "%"
+                options:
+                  maximumFractionDigits: 1
         - label: Uptime
           query: 'time() - node_boot_time_seconds{instance="10.8.0.2:9100"}'
-          format:
-            type: duration
+              format:
+                type: duration
 
 - ✨ Сервисы:
     - Vaultwarden:
