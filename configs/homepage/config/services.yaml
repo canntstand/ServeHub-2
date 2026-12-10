@@ -39,7 +39,6 @@
         icon: mdi-home-server
         href: https://grafana.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Локальный сервер · 10.8.0.2
-        siteMonitor: http://10.8.0.2:9100/metrics
         widget:
           type: prometheusmetric
           url: http://10.8.0.1:9090
