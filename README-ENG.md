@@ -15,7 +15,7 @@ The project targets **Ubuntu Server 24.04 LTS**. Ansible handles deployment, and
 
 ## Features
 
-- **Applications:** Nextcloud, Vaultwarden, Gitea, Navidrome, Audiobookshelf, Homebox, Habitica, and Actual Budget.
+- **Applications:** Nextcloud, Vaultwarden, Gitea, Navidrome, Audiobookshelf, Homebox, and Actual Budget.
 - **Networking and security:** AmneziaWG/wg-easy, AdGuard Home, Nginx, Certbot with Webnames DNS-01, SSH keys, and Fail2ban.
 - **Monitoring:** Prometheus, Grafana, exporters, Blackbox Exporter, Loki, Grafana Alloy, and Alertmanager with Telegram notifications.
 - **Backups:** Borg/Borgmatic and encrypted repository mirrors in S3-compatible object storage.
