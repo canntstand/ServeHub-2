@@ -90,10 +90,6 @@
         icon: si-gitea
         href: https://gitea.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Self-hosted Git и резервные копии Obsidian
-    - Habitica:
-        icon: mdi-controller-classic
-        href: https://habitica.{{HOMEPAGE_VAR_SERVER_NAME}}/
-        description: Геймифицированный трекер привычек
     - Homebox:
         icon: si-hackthebox
         href: https://homebox.{{HOMEPAGE_VAR_SERVER_NAME}}/
