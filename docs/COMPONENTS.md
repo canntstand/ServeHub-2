@@ -20,7 +20,6 @@ Nginx на Workload — входная точка к веб-приложения
 | Gitea | Git | `apps-data/gitea/` |
 | Navidrome | Музыка | `apps-data/navidrome/data/`, `PersonalData/Music/` |
 | Audiobookshelf | Аудиокниги | `apps-data/audiobookshelf/`, `PersonalData/` |
-| Habitica | Привычки | `apps-data/habitica-db/` |
 | Homebox | Учёт имущества | `apps-data/homebox/`, PostgreSQL |
 | Actual Budget | Бюджет | `apps-data/actual-budget/` |
 
