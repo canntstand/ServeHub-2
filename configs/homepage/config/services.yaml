@@ -3,7 +3,6 @@
         icon: mdi-server-network
         href: https://grafana.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Удалённый сервер · 10.8.0.1
-        siteMonitor: http://10.8.0.1:9100/metrics
         widget:
           type: prometheusmetric
           url: http://10.8.0.1:9090
@@ -75,101 +74,56 @@
         icon: si-bitwarden
         href: https://vaultwarden.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Менеджер паролей с 2FA
-        server: workload
-        container: vaultwarden
-        siteMonitor: http://vaultwarden/
     - Navidrome:
         icon: mdi-music-circle
         href: https://navidrome.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Личная медиатека
-        server: workload
-        container: navidrome
-        siteMonitor: http://navidrome:4533/
     - Nextcloud:
         icon: si-nextcloud
         href: https://nextcloud.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Облако и совместная работа
-        server: workload
-        container: nextcloud
-        siteMonitor: http://nextcloud/
     - Audiobookshelf:
         icon: si-audiobookshelf
         href: https://audiobookshelf.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Сервер аудиокниг и подкастов
-        server: workload
-        container: audiobookshelf
-        siteMonitor: http://audiobookshelf/
     - Gitea:
         icon: si-gitea
         href: https://gitea.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Self-hosted Git и резервные копии Obsidian
-        server: workload
-        container: gitea
-        siteMonitor: http://gitea:3000/
     - Habitica:
         icon: mdi-controller-classic
         href: https://habitica.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Геймифицированный трекер привычек
-        server: workload
-        container: habitica-client
-        siteMonitor: http://habitica-client/
     - Homebox:
         icon: si-hackthebox
         href: https://homebox.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Учет вещей и оборудования
-        server: workload
-        container: homebox
-        siteMonitor: http://homebox:7745/
     - Actual Budget:
         icon: mdi-cash-multiple
         href: https://actual.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Личный бюджет и учет финансов
-        server: workload
-        container: actual-budget
-        siteMonitor: http://actual-budget:5006/
 
 - 🛠️ Другие инструменты:
     - Grafana:
         icon: si-grafana
         href: https://grafana.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Дашборды и метрики
-        siteMonitor: http://10.8.0.1:3000/api/health
     - WireGuard:
         icon: si-wireguard
         href: https://wireguard.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Управление VPN-клиентами
-        siteMonitor: http://10.8.0.1:51821/
     - AdGuard Home:
         icon: si-adguard
         href: https://adguard.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: DNS и блокировка рекламы
-        widget:
-          type: adguard
-          url: http://10.8.0.1:8082
-          username: "{{HOMEPAGE_VAR_ADGUARD_USERNAME}}"
-          password: "{{HOMEPAGE_VAR_ADGUARD_PASSWORD}}"
-          fields:
-            - queries
-            - blocked
-            - filtered
-            - latency
     - Prometheus:
         icon: si-prometheus
         href: https://prometheus.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Сбор и запрос метрик
-        siteMonitor: http://10.8.0.1:9090/-/ready
-        widget:
-          type: prometheus
-          url: http://10.8.0.1:9090
-          fields:
-            - targets_up
-            - targets_down
-            - targets_total
     - Alertmanager:
         icon: mdi-bell-ring
         href: https://alertmanager.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Управление алертами
-        siteMonitor: http://10.8.0.1:9093/-/ready
     - Hermes Agent:
         icon: mdi-robot
         href: https://hermes.{{HOMEPAGE_VAR_SERVER_NAME}}/
