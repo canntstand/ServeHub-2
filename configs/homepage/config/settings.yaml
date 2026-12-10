@@ -1,9 +1,12 @@
-title: Homepage
+title: ServeHub
 headerStyle: clean
 theme: dark
 color: slate
 fullWidth: true
 useEqualHeights: true
+cardStyle: hairline
+blockStyle: refined
+font: plexData
 
 favicon: /images/favicon.ico
 background:
@@ -19,12 +22,18 @@ showStats: true
 statusStyle: dot
 
 layout:
+  🖥️ Серверы:
+    header: true
+    style: row
+    columns: 2
   ✨ Сервисы:
     header: true
-    style: column
+    style: row
+    columns: 3
   🛠️ Другие инструменты:
     header: true
-    style: column
+    style: row
+    columns: 3
 
 # Store application logs outside the read-only configuration mount.
 logpath: /var/log/homepage

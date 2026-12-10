@@ -102,6 +102,13 @@ services:
       - TZ=Europe/Moscow
       - HOMEPAGE_ALLOWED_HOSTS=${SERVER_NAME},localhost,127.0.0.1,homepage
       - HOMEPAGE_VAR_SERVER_NAME=${SERVER_NAME}
+      - HOMEPAGE_VAR_ADGUARD_USERNAME=${ADMIN_USER}
+      - HOMEPAGE_VAR_ADGUARD_PASSWORD=${ADMIN_PASSWORD}
+    depends_on:
+      amnezia-client:
+        condition: service_healthy
+      docker-socket-proxy:
+        condition: service_started
     volumes:
       - ./configs/homepage/config:/app/config:ro
       - ./configs/homepage/public/images:/app/public/images:ro
@@ -116,6 +123,7 @@ services:
       reverse_proxy:
         aliases:
           - homepage-proxy
+      docker_api: {}
   nginx-exporter:
     image: nginx/nginx-prometheus-exporter:1.5.3
     container_name: nginx-exporter

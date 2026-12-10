@@ -1,11 +1,6 @@
 - greeting:
     text_size: 2xl
-    text: "Home Server Dashboard"
-
-- resources:
-    cpu: true
-    memory: true
-    disk: /
+    text: "ServeHub Infrastructure"
 
 - search:
     provider: google

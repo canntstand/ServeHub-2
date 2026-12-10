@@ -1,59 +1,178 @@
+- 🖥️ Серверы:
+    - Edge / VPS:
+        icon: mdi-server-network
+        href: https://grafana.{{HOMEPAGE_VAR_SERVER_NAME}}/
+        description: Удалённый сервер · 10.8.0.1
+        siteMonitor: http://10.8.0.1:9100/metrics
+        widget:
+          type: prometheusmetric
+          url: http://10.8.0.1:9090
+          refreshInterval: 30000
+          metrics:
+        - label: CPU
+          query: '100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle",instance="10.8.0.1:9100"}[5m])))'
+          format:
+            type: number
+            suffix: "%"
+            options:
+              maximumFractionDigits: 1
+        - label: RAM
+          query: '100 * (1 - node_memory_MemAvailable_bytes{instance="10.8.0.1:9100"} / node_memory_MemTotal_bytes{instance="10.8.0.1:9100"})'
+          format:
+            type: number
+            suffix: "%"
+            options:
+              maximumFractionDigits: 1
+        - label: Диск /
+          query: 'max by(instance) (100 * (1 - node_filesystem_avail_bytes{instance="10.8.0.1:9100",mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{instance="10.8.0.1:9100",mountpoint="/",fstype!~"tmpfs|overlay"}))'
+          format:
+            type: number
+            suffix: "%"
+            options:
+              maximumFractionDigits: 1
+        - label: Uptime
+          query: 'time() - node_boot_time_seconds{instance="10.8.0.1:9100"}'
+          format:
+            type: duration
+
+    - Workload / Home Server:
+        icon: mdi-home-server
+        href: https://grafana.{{HOMEPAGE_VAR_SERVER_NAME}}/
+        description: Локальный сервер · 10.8.0.2
+        widget:
+          type: prometheusmetric
+          url: http://10.8.0.1:9090
+          refreshInterval: 30000
+          metrics:
+        - label: CPU
+          query: '100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle",instance="10.8.0.2:9100"}[5m])))'
+          format:
+            type: number
+            suffix: "%"
+            options:
+              maximumFractionDigits: 1
+        - label: RAM
+          query: '100 * (1 - node_memory_MemAvailable_bytes{instance="10.8.0.2:9100"} / node_memory_MemTotal_bytes{instance="10.8.0.2:9100"})'
+          format:
+            type: number
+            suffix: "%"
+            options:
+              maximumFractionDigits: 1
+        - label: Диск /
+          query: 'max by(instance) (100 * (1 - node_filesystem_avail_bytes{instance="10.8.0.2:9100",mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{instance="10.8.0.2:9100",mountpoint="/",fstype!~"tmpfs|overlay"}))'
+          format:
+            type: number
+            suffix: "%"
+            options:
+              maximumFractionDigits: 1
+        - label: Uptime
+          query: 'time() - node_boot_time_seconds{instance="10.8.0.2:9100"}'
+          format:
+            type: duration
+
 - ✨ Сервисы:
     - Vaultwarden:
         icon: si-bitwarden
         href: https://vaultwarden.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Менеджер паролей с 2FA
+        server: workload
+        container: vaultwarden
+        siteMonitor: https://vaultwarden.{{HOMEPAGE_VAR_SERVER_NAME}}/
     - Navidrome:
         icon: mdi-music-circle
         href: https://navidrome.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Личная медиатека
+        server: workload
+        container: navidrome
+        siteMonitor: https://navidrome.{{HOMEPAGE_VAR_SERVER_NAME}}/
     - Nextcloud:
         icon: si-nextcloud
         href: https://nextcloud.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Облако и совместная работа
+        server: workload
+        container: nextcloud
+        siteMonitor: https://nextcloud.{{HOMEPAGE_VAR_SERVER_NAME}}/
     - Audiobookshelf:
         icon: si-audiobookshelf
         href: https://audiobookshelf.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Сервер аудиокниг и подкастов
+        server: workload
+        container: audiobookshelf
+        siteMonitor: https://audiobookshelf.{{HOMEPAGE_VAR_SERVER_NAME}}/
     - Gitea:
         icon: si-gitea
         href: https://gitea.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Self-hosted Git и резервные копии Obsidian
+        server: workload
+        container: gitea
+        siteMonitor: https://gitea.{{HOMEPAGE_VAR_SERVER_NAME}}/
     - Habitica:
         icon: mdi-controller-classic
         href: https://habitica.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Геймифицированный трекер привычек
+        server: workload
+        container: habitica-client
+        siteMonitor: https://habitica.{{HOMEPAGE_VAR_SERVER_NAME}}/
     - Homebox:
         icon: si-hackthebox
         href: https://homebox.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Учет вещей и оборудования
+        server: workload
+        container: homebox
+        siteMonitor: https://homebox.{{HOMEPAGE_VAR_SERVER_NAME}}/
     - Actual Budget:
         icon: mdi-cash-multiple
         href: https://actual.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Личный бюджет и учет финансов
+        server: workload
+        container: actual-budget
+        siteMonitor: https://actual.{{HOMEPAGE_VAR_SERVER_NAME}}/
 
 - 🛠️ Другие инструменты:
     - Grafana:
         icon: si-grafana
         href: https://grafana.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Дашборды и метрики
+        siteMonitor: https://grafana.{{HOMEPAGE_VAR_SERVER_NAME}}/api/health
     - WireGuard:
         icon: si-wireguard
         href: https://wireguard.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Управление VPN-клиентами
+        siteMonitor: https://wireguard.{{HOMEPAGE_VAR_SERVER_NAME}}/
     - AdGuard Home:
         icon: si-adguard
         href: https://adguard.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: DNS и блокировка рекламы
+        siteMonitor: https://adguard.{{HOMEPAGE_VAR_SERVER_NAME}}/
+        widget:
+          type: adguard
+          url: http://10.8.0.1:8082
+          username: "{{HOMEPAGE_VAR_ADGUARD_USERNAME}}"
+          password: "{{HOMEPAGE_VAR_ADGUARD_PASSWORD}}"
+          fields:
+            - queries
+            - blocked
+            - filtered
+            - latency
     - Prometheus:
         icon: si-prometheus
         href: https://prometheus.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Сбор и запрос метрик
+        siteMonitor: https://prometheus.{{HOMEPAGE_VAR_SERVER_NAME}}/-/ready
+        widget:
+          type: prometheus
+          url: http://10.8.0.1:9090
+          fields:
+            - targets_up
+            - targets_down
+            - targets_total
     - Alertmanager:
         icon: mdi-bell-ring
         href: https://alertmanager.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: Управление алертами
+        siteMonitor: https://alertmanager.{{HOMEPAGE_VAR_SERVER_NAME}}/-/ready
     - Hermes Agent:
         icon: mdi-robot
         href: https://hermes.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: ИИ-агент и панель управления
+        siteMonitor: https://hermes.{{HOMEPAGE_VAR_SERVER_NAME}}/health-check
