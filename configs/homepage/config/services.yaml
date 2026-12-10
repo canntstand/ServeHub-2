@@ -30,7 +30,7 @@
                 suffix: "%"
                 options:
                   maximumFractionDigits: 1
-            - label: Uptime
+            - label: Время работы
               query: 'time() - node_boot_time_seconds{instance="10.8.0.1:9100"}'
               format:
                 type: duration
@@ -45,29 +45,29 @@
           url: http://10.8.0.1:9090
           refreshInterval: 30000
           metrics:
-        - label: CPU
-          query: '100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle",instance="10.8.0.2:9100"}[5m])))'
+            - label: CPU
+              query: '100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle",instance="10.8.0.2:9100"}[5m])))'
               format:
                 type: number
                 suffix: "%"
                 options:
                   maximumFractionDigits: 1
-        - label: RAM
-          query: '100 * (1 - node_memory_MemAvailable_bytes{instance="10.8.0.2:9100"} / node_memory_MemTotal_bytes{instance="10.8.0.2:9100"})'
+            - label: RAM
+              query: '100 * (1 - node_memory_MemAvailable_bytes{instance="10.8.0.2:9100"} / node_memory_MemTotal_bytes{instance="10.8.0.2:9100"})'
               format:
                 type: number
                 suffix: "%"
                 options:
                   maximumFractionDigits: 1
-        - label: Диск /
-          query: 'max by(instance) (100 * (1 - node_filesystem_avail_bytes{instance="10.8.0.2:9100",mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{instance="10.8.0.2:9100",mountpoint="/",fstype!~"tmpfs|overlay"}))'
+            - label: Диск /
+              query: 'max by(instance) (100 * (1 - node_filesystem_avail_bytes{instance="10.8.0.2:9100",mountpoint="/",fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{instance="10.8.0.2:9100",mountpoint="/",fstype!~"tmpfs|overlay"}))'
               format:
                 type: number
                 suffix: "%"
                 options:
                   maximumFractionDigits: 1
-        - label: Uptime
-          query: 'time() - node_boot_time_seconds{instance="10.8.0.2:9100"}'
+            - label: Время работы
+              query: 'time() - node_boot_time_seconds{instance="10.8.0.2:9100"}'
               format:
                 type: duration
 
@@ -144,7 +144,7 @@
         icon: si-adguard
         href: https://adguard.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: DNS и блокировка рекламы
-        siteMonitor: https://adguard.{{HOMEPAGE_VAR_SERVER_NAME}}/
+        siteMonitor: http://10.8.0.1:8082/
         widget:
           type: adguard
           url: http://10.8.0.1:8082
@@ -176,4 +176,4 @@
         icon: mdi-robot
         href: https://hermes.{{HOMEPAGE_VAR_SERVER_NAME}}/
         description: ИИ-агент и панель управления
-        siteMonitor: https://hermes.{{HOMEPAGE_VAR_SERVER_NAME}}/health-check
+        siteMonitor: https://hermes.{{HOMEPAGE_VAR_SERVER_NAME}}/
