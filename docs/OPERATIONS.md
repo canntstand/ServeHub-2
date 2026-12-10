@@ -20,6 +20,24 @@ Workload: `docker compose -f docker-compose.local.yaml ps`, `docker compose -f d
 
 Если target `wg-easy` не имеет состояния `UP`, проверьте, включены ли метрики в **Admin Panel → General → Prometheus** и не задан ли в wg-easy Bearer Password без соответствующей настройки авторизации в scrape job. Не публикуйте TCP-порт `51821` в интернет. Подробности приведены в [документации компонентов](COMPONENTS.md).
 
+## VPN watchdog
+
+На Workload watchdog проверяет связь с Edge каждые 30 секунд. Посмотреть состояние таймера и журнал службы можно командами:
+
+```bash
+sudo systemctl status servehub-vpn-watchdog.timer
+sudo systemctl list-timers servehub-vpn-watchdog.timer
+sudo journalctl -u servehub-vpn-watchdog.service -n 100 --no-pager
+```
+
+Для ручного запуска одной проверки:
+
+```bash
+sudo systemctl start servehub-vpn-watchdog.service
+```
+
+Служба имеет тип `oneshot` и завершается после проверки — состояние `inactive (dead)` после успешного запуска нормально.
+
 ## Firewall и SSH
 
 Проверьте службу восстановления firewall: `sudo systemctl status servehub-firewall.service`, журнал: `sudo journalctl -u servehub-firewall.service -n 100 --no-pager`. Не редактируйте правила вслепую: Docker-публикации проходят через `DOCKER-USER`, а Fail2ban использует собственные цепочки. Перед сетевыми изменениями обеспечьте доступ к консоли провайдера.

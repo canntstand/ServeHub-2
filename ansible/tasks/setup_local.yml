@@ -555,6 +555,73 @@
     state: "{{ 'restarted' if amnezia_dns_service.changed or amnezia_dns_script.changed else 'started' }}"
     daemon_reload: false
 
+- name: "[VPN watchdog] Установка скрипта восстановления AmneziaWG"
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../scripts/servehub-vpn-watchdog.sh"
+    dest: /usr/local/sbin/servehub-vpn-watchdog.sh
+    owner: root
+    group: root
+    mode: "0750"
+  register: vpn_watchdog_script
+
+- name: "[VPN watchdog] Проверка синтаксиса скрипта"
+  ansible.builtin.command:
+    argv:
+      - /bin/bash
+      - -n
+      - /usr/local/sbin/servehub-vpn-watchdog.sh
+  changed_when: false
+
+- name: "[VPN watchdog] Установка systemd-службы"
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/servehub-vpn-watchdog.service
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=ServeHub AmneziaWG connection watchdog
+      Requires=docker.service
+      After=docker.service network-online.target
+
+      [Service]
+      Type=oneshot
+      User=root
+      ExecStart=/usr/local/sbin/servehub-vpn-watchdog.sh
+      TimeoutStartSec=120
+  register: vpn_watchdog_service
+
+- name: "[VPN watchdog] Установка systemd-таймера"
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/servehub-vpn-watchdog.timer
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=Run ServeHub VPN watchdog periodically
+
+      [Timer]
+      OnBootSec=2min
+      OnUnitActiveSec=30s
+      AccuracySec=5s
+      Unit=servehub-vpn-watchdog.service
+
+      [Install]
+      WantedBy=timers.target
+  register: vpn_watchdog_timer
+
+- name: "[VPN watchdog] Перечитывание systemd при изменении файлов"
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: vpn_watchdog_script.changed or vpn_watchdog_service.changed or vpn_watchdog_timer.changed
+
+- name: "[VPN watchdog] Включение и запуск таймера"
+  ansible.builtin.systemd_service:
+    name: servehub-vpn-watchdog.timer
+    enabled: true
+    state: "{{ 'restarted' if vpn_watchdog_timer.changed else 'started' }}"
+
 - name: "[Backup] Проверка UUID отдельного диска"
   ansible.builtin.command:
     argv:

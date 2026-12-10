@@ -16,6 +16,19 @@
 
 На Edge проверьте `docker compose -f docker-compose.remote.yaml ps wg-easy` и `docker compose -f docker-compose.remote.yaml logs --tail=200 wg-easy`. Для сценариев, зависящих от Edge, недостаточно статуса `running`: требуется успешный healthcheck. На Workload проверьте профиль `apps-data/amnezia/awg0.conf`, адрес `10.8.0.2`, интерфейс `awg0` и доступность Edge по VPN.
 
+## VPN-соединение Workload периодически пропадает
+
+На Workload проверьте журнал watchdog, состояние интерфейса и доступность Edge:
+
+```bash
+sudo journalctl -u servehub-vpn-watchdog.service -n 100 --no-pager
+ip link show awg0
+ping -I awg0 -c 3 10.8.0.1
+curl --interface awg0 --connect-timeout 3 --max-time 5 -fsS http://10.8.0.1:9100/metrics -o /dev/null
+```
+
+Если watchdog перезапускает контейнер, но связь не восстанавливается, проверьте на Edge состояние `wg-easy` и его журналы. Логи клиента Workload: `docker compose -f docker-compose.local.yaml logs --tail=100 amnezia-client`.
+
 ## Nginx или TLS не работает
 
 Проверьте DNS, `server_name`, системное время, Webnames API key и наличие сертификата в `certbot/certs/live/<домен>/`. Выполните `docker compose -f docker-compose.local.yaml config --quiet`, затем `docker compose -f docker-compose.local.yaml exec -T nginx nginx -t`. Логи Certbot: `sudo journalctl -u certbot-renew.service -n 200 --no-pager`.
