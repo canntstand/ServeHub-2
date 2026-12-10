@@ -2,11 +2,6 @@
     text_size: 2xl
     text: "Home Server Dashboard"
 
-- resources:
-    cpu: true
-    memory: true
-    disk: /
-
 - search:
     provider: google
     target: _blank
