@@ -78,7 +78,7 @@ services:
 
 
   adguardhome:
-    image: adguard/adguardhome:v0.107.80
+    image: adguard/adguardhome:v1.0.2
     container_name: adguardhome
     logging: *default-logging
     restart: unless-stopped
@@ -97,7 +97,7 @@ services:
         condition: service_healthy
 
   adguard-exporter:
-    image: ghcr.io/henrywhitaker3/adguard-exporter:v1.2.1
+    image: ghcr.io/henrywhitaker3/adguard-exporter:v1.2.3
     container_name: adguard-exporter
     restart: unless-stopped
     cap_drop:

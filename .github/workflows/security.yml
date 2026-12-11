@@ -282,7 +282,6 @@ jobs:
             exit 1
           fi
           non_blocking_critical_images=(
-            "ghcr.io/henrywhitaker3/adguard-exporter:v1.2.1"
             "nextcloud:34-apache"
           )
           critical_failed=$build_failed
