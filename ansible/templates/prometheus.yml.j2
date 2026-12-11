@@ -24,28 +24,36 @@ scrape_configs:
     static_configs:
       - targets: ["http://10.8.0.2:8080/health-check"]
         labels:
-          check_name: "Local server health endpoint"
+          check_name: "Workload Nginx health endpoint"
+          dependency: "workload"
       - targets: ["http://10.8.0.1:9100/metrics"]
         labels:
           check_name: "VPS node exporter"
+          dependency: "edge"
       - targets: ["https://{{ server_name }}/"]
         labels:
           check_name: "Homepage"
+          dependency: "workload"
       - targets: ["https://grafana.{{ server_name }}/api/health"]
         labels:
           check_name: "Grafana"
+          dependency: "workload"
       - targets: ["https://hermes.{{ server_name }}/health-check"]
         labels:
           check_name: "Hermes Agent"
+          dependency: "workload"
       - targets: ["https://actual.{{ server_name }}/"]
         labels:
           check_name: "Actual Budget"
+          dependency: "workload"
       - targets: ["https://prometheus.{{ server_name }}/-/ready"]
         labels:
           check_name: "Prometheus"
+          dependency: "workload"
       - targets: ["https://alertmanager.{{ server_name }}/-/ready"]
         labels:
           check_name: "Alertmanager"
+          dependency: "workload"
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
@@ -64,6 +72,7 @@ scrape_configs:
       - targets: ["https://grafana.{{ server_name }}/"]
         labels:
           check_name: "Wildcard TLS certificate"
+          dependency: "workload"
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target

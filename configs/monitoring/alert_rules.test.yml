@@ -34,6 +34,8 @@ tests:
   - name: exporter and critical target outages are detected
     interval: 1m
     input_series:
+      - series: 'up{job="node-exporter-local",instance="10.8.0.2:9100"}'
+        values: '1+0x10'
       - series: 'up{job="cadvisor-local",instance="10.8.0.2:8090"}'
         values: '0+0x10'
       - series: 'up{job="prometheus",instance="10.8.0.1:9090"}'
@@ -60,23 +62,127 @@ tests:
               summary: "Критичная цель prometheus недоступна"
               description: "Цель 10.8.0.1:9090 не отвечает более 5 минут."
 
-  - name: Blackbox probe failure raises ProbeFailed
+  - name: Workload outage raises one primary alert and suppresses dependent checks
     interval: 1m
     input_series:
-      - series: 'probe_success{job="blackbox-http",instance="http://10.8.0.2:8080/health-check",check_name="Local server health endpoint"}'
+      - series: 'up{job="node-exporter-local",instance="10.8.0.2:9100"}'
+        values: '0+0x20'
+      - series: 'up{job="cadvisor-local",instance="10.8.0.2:8090"}'
+        values: '0+0x20'
+      - series: 'up{job="nginx-exporter-local",instance="10.8.0.2:9113"}'
+        values: '0+0x20'
+      - series: 'probe_success{job="blackbox-http",instance="http://10.8.0.2:8080/health-check",check_name="Workload Nginx health endpoint",dependency="workload"}'
+        values: '0+0x20'
+      - series: 'probe_success{job="blackbox-http",instance="https://grafana.example.com/api/health",check_name="Grafana",dependency="workload"}'
+        values: '0+0x20'
+      - series: 'probe_success{job="blackbox-http",instance="https://example.com/",check_name="Homepage",dependency="workload"}'
+        values: '0+0x20'
+      - series: 'probe_success{job="blackbox-http",instance="http://10.8.0.1:9100/metrics",check_name="VPS node exporter",dependency="edge"}'
+        values: '1+0x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: WorkloadServerDown
+        exp_alerts:
+          - exp_labels:
+              instance: "10.8.0.2:9100"
+              job: "node-exporter-local"
+              severity: critical
+            exp_annotations:
+              summary: "Локальный сервер Workload недоступен"
+              description: "Node Exporter на 10.8.0.2:9100 не отвечает более 5 минут. Проверки через локальный Nginx подавлены до восстановления узла."
+      - eval_time: 15m
+        alertname: WorkloadNginxDown
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: ProbeFailed
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: ExporterDown
+        exp_alerts: []
+
+  - name: Workload Nginx failure suppresses dependent service alerts
+    interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter-local",instance="10.8.0.2:9100"}'
+        values: '1+0x20'
+      - series: 'probe_success{job="blackbox-http",instance="http://10.8.0.2:8080/health-check",check_name="Workload Nginx health endpoint",dependency="workload"}'
+        values: '0+0x20'
+      - series: 'probe_success{job="blackbox-http",instance="https://grafana.example.com/api/health",check_name="Grafana",dependency="workload"}'
+        values: '0+0x20'
+      - series: 'probe_success{job="blackbox-http",instance="https://example.com/",check_name="Homepage",dependency="workload"}'
+        values: '0+0x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: WorkloadNginxDown
+        exp_alerts:
+          - exp_labels:
+              check_name: "Workload Nginx health endpoint"
+              dependency: "workload"
+              instance: "http://10.8.0.2:8080/health-check"
+              job: "blackbox-http"
+              severity: critical
+            exp_annotations:
+              summary: "Nginx на локальном сервере Workload недоступен"
+              description: "Health endpoint локального Nginx не отвечает более 5 минут, хотя Node Exporter 10.8.0.2:9100 доступен. Проверки сервисов через Nginx подавлены."
+      - eval_time: 15m
+        alertname: ProbeFailed
+        exp_alerts: []
+
+  - name: Workload-routed service failure raises ProbeFailed when dependencies are healthy
+    interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter-local",instance="10.8.0.2:9100"}'
+        values: '1+0x20'
+      - series: 'probe_success{job="blackbox-http",instance="http://10.8.0.2:8080/health-check",check_name="Workload Nginx health endpoint",dependency="workload"}'
+        values: '1+0x20'
+      - series: 'probe_success{job="blackbox-http",instance="https://grafana.example.com/api/health",check_name="Grafana",dependency="workload"}'
         values: '0+0x20'
     alert_rule_test:
       - eval_time: 15m
         alertname: ProbeFailed
         exp_alerts:
           - exp_labels:
-              check_name: "Local server health endpoint"
-              instance: "http://10.8.0.2:8080/health-check"
+              check_name: "Grafana"
+              dependency: "workload"
+              instance: "https://grafana.example.com/api/health"
               job: "blackbox-http"
               severity: critical
             exp_annotations:
-              summary: "Проверка доступности не пройдена: Local server health endpoint"
-              description: "Цель http://10.8.0.2:8080/health-check не проходит HTTP(S)-проверку более 10 минут."
+              summary: "Проверка доступности не пройдена: Grafana"
+              description: "Цель https://grafana.example.com/api/health не проходит HTTP(S)-проверку более 10 минут."
+
+  - name: Direct Edge probe remains alertable during Workload outage
+    interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter-local",instance="10.8.0.2:9100"}'
+        values: '0+0x20'
+      - series: 'probe_success{job="blackbox-http",instance="http://10.8.0.2:8080/health-check",check_name="Workload Nginx health endpoint",dependency="workload"}'
+        values: '0+0x20'
+      - series: 'probe_success{job="blackbox-http",instance="http://10.8.0.1:9100/metrics",check_name="VPS node exporter",dependency="edge"}'
+        values: '0+0x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: WorkloadServerDown
+        exp_alerts:
+          - exp_labels:
+              instance: "10.8.0.2:9100"
+              job: "node-exporter-local"
+              severity: critical
+            exp_annotations:
+              summary: "Локальный сервер Workload недоступен"
+              description: "Node Exporter на 10.8.0.2:9100 не отвечает более 5 минут. Проверки через локальный Nginx подавлены до восстановления узла."
+      - eval_time: 15m
+        alertname: ProbeFailed
+        exp_alerts:
+          - exp_labels:
+              check_name: "VPS node exporter"
+              dependency: "edge"
+              instance: "http://10.8.0.1:9100/metrics"
+              job: "blackbox-http"
+              severity: critical
+            exp_annotations:
+              summary: "Проверка доступности не пройдена: VPS node exporter"
+              description: "Цель http://10.8.0.1:9100/metrics не проходит HTTP(S)-проверку более 10 минут."
 
   - name: Blackbox certificate expiration raises warning
     start_timestamp: "2026-10-25T00:00:00Z"
