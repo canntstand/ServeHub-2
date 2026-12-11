@@ -189,7 +189,7 @@ jobs:
                       "VPN_LEGACY_PORT": "51820",
                   }
                   content = re.sub(
-                      r"(?m)^([ \\t]*)(OUT_IFACE|VPN_PORT|VPN_LEGACY_PORT)=(\\{\\{[^\\n]*?\\}\\})[ \\t]*$",
+                      r"(?m)^([ \t]*)(OUT_IFACE|VPN_PORT|VPN_LEGACY_PORT)=(\{\{[^\n]*?\}\})[ \t]*$",
                       lambda match: match.group(1) + match.group(2) + "=" + replacements[match.group(2)],
                       content,
                   )
