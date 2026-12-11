@@ -23,7 +23,7 @@ groups:
           severity: critical
         annotations:
           summary: "Nginx на локальном сервере Workload недоступен"
-          description: "Health endpoint локального Nginx не отвечает более 5 минут, хотя Node Exporter {{ $labels.instance }} доступен. Проверки сервисов через Nginx подавлены."
+          description: "Health endpoint локального Nginx не отвечает более 5 минут, хотя Node Exporter локального сервера доступен. Проверки сервисов через Nginx подавлены."
 
       - alert: ProbeFailed
         expr: |

@@ -123,7 +123,7 @@ tests:
               severity: critical
             exp_annotations:
               summary: "Nginx на локальном сервере Workload недоступен"
-              description: "Health endpoint локального Nginx не отвечает более 5 минут, хотя Node Exporter 10.8.0.2:9100 доступен. Проверки сервисов через Nginx подавлены."
+              description: "Health endpoint локального Nginx не отвечает более 5 минут, хотя Node Exporter локального сервера доступен. Проверки сервисов через Nginx подавлены."
       - eval_time: 15m
         alertname: ProbeFailed
         exp_alerts: []
