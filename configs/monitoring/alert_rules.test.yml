@@ -210,7 +210,6 @@ tests:
           - exp_labels:
               check_name: "VPS node exporter"
               dependency: "edge"
-              dependency: "edge"
               instance: "http://10.8.0.1:9100/metrics"
               job: "blackbox-http"
               severity: critical
