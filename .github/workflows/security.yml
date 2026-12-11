@@ -190,7 +190,7 @@ jobs:
                   }
                   for variable, value in replacements.items():
                       content = re.sub(
-                          rf"(?m)^([ \\t]*{variable}=)\\{{\\{{[^\\n]*?\\}}\\}}[ \\t]*$",
+                          r"(?m)^([ \\t]*" + re.escape(variable) + r"=)\\{\\{[^\\n]*\\}\\}[ \\t]*$",
                           lambda match, value=value: match.group(1) + value,
                           content,
                       )
@@ -402,7 +402,7 @@ jobs:
           CONFIG: ${{ needs.config.result }}
           ANSIBLE: ${{ needs.ansible.result }}
           SHELL: ${{ needs.shell.result }}
-          SOURCE_SECURITY: ${{ needs.source-security.result }}
+          SOURCE_SECURITY: ${{ needs['source-security'].result }}
           CONTAINER_SECURITY: ${{ needs.container-security.result }}
           GO: ${{ needs.go.result }}
           FRONTEND: ${{ needs.frontend.result }}
