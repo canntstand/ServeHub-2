@@ -188,12 +188,11 @@ jobs:
                       "VPN_PORT": "51820",
                       "VPN_LEGACY_PORT": "51820",
                   }
-                  for variable, value in replacements.items():
-                      content = re.sub(
-                          r"(?m)^([ \\t]*" + re.escape(variable) + r"=)\\{\\{[^\\n]*\\}\\}[ \\t]*$",
-                          lambda match, value=value: match.group(1) + value,
-                          content,
-                      )
+                  content = re.sub(
+                      r"(?m)^([ \\t]*)(OUT_IFACE|VPN_PORT|VPN_LEGACY_PORT)=(\\{\\{[^\\n]*?\\}\\})[ \\t]*$",
+                      lambda match: match.group(1) + match.group(2) + "=" + replacements[match.group(2)],
+                      content,
+                  )
                   if "{{" in content or "}}" in content:
                       raise SystemExit(f"{filename}: unexpanded Jinja expression in firewall script")
                   result = subprocess.run(["bash", "-n"], input=content, text=True, capture_output=True, check=False)
