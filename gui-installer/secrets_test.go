@@ -419,6 +419,11 @@ func TestEditableSecretFieldsCoverExampleAndFrontend(t *testing.T) {
 	}
 	inputValuePattern := regexp.MustCompile(`(?is)<input\b[^>]*\bvalue=("([^"]*)"|'([^']*)')`)
 	for _, match := range inputValuePattern.FindAllSubmatch(html, -1) {
+		// Radio values identify non-secret action choices; they are not defaults
+		// for editable configuration fields and must not be treated as secrets.
+		if regexp.MustCompile(`(?i)\btype=["']radio["']`).Match(match[0]) {
+			continue
+		}
 		value := match[2]
 		if value == nil {
 			value = match[3]
