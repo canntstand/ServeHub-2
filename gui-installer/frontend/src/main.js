@@ -1,4 +1,5 @@
 import './style.css';
+import { isVerifiedProjectInstall, resolveProjectAction } from './project-actions.mjs';
 import { CheckDocker, GetProjectVersions, ResolveProjectVersion, GetProjectInstallDirectory, InspectProjectInstallDirectory, SetProjectInstallDirectory, ChooseProjectInstallDirectory, PerformProjectAction, CancelProjectInstallation, SaveSecrets, PreviewSecrets, ValidateDeploymentSecrets, CloseApp, MinimizeApp, MaximizeApp, RunDeployment, CheckSecrets, LoadSecrets, SendEnter } from '../wailsjs/go/main/App.js';
 import { EventsOn } from '../wailsjs/runtime/runtime.js';
 
@@ -907,12 +908,21 @@ function selectedVersionOption() {
 }
 
 function selectedProjectAction() {
-    const state = projectInstallState;
-    if (state && state.exists && state.complete && state.knownVersion && state.integrityVerified) {
-        return 'use';
-    }
-    return 'install';
+    const selected = document.querySelector('input[name="project-install-action"]:checked');
+    return resolveProjectAction(projectInstallState, selected?.value || 'use');
 }
+
+function resetProjectActionChoice() {
+    const useOption = document.querySelector('input[name="project-install-action"][value="use"]');
+    if (useOption) useOption.checked = true;
+}
+
+window.selectProjectAction = function(action) {
+    const requested = action === 'update' && isVerifiedProjectInstall(projectInstallState) ? 'update' : 'use';
+    const option = document.querySelector('input[name="project-install-action"][value="' + requested + '"]');
+    if (option) option.checked = true;
+    window.updateProjectActionUI();
+};
 
 function updateProjectDirectoryStatus(message, isWarning = false) {
     const status = document.getElementById('project-install-directory-status');
@@ -922,6 +932,7 @@ function updateProjectDirectoryStatus(message, isWarning = false) {
 }
 
 window.markProjectInstallDirectoryChanged = function() {
+    resetProjectActionChoice();
     projectInstallDirectoryVerified = false;
     projectInstallState = null;
     updateProjectDirectoryStatus('Путь изменён. Нажмите «Проверить каталог» перед продолжением.', true);
@@ -973,6 +984,7 @@ window.chooseProjectInstallDirectory = async function() {
             if (result.message && result.message !== 'Выбор каталога отменён.') updateProjectDirectoryStatus(result.message, true);
             return;
         }
+        resetProjectActionChoice();
         projectInstallDirectory = result.directory;
         projectInstallState = result.installed;
         projectInstallDirectoryVerified = true;
@@ -991,6 +1003,9 @@ window.chooseProjectInstallDirectory = async function() {
 window.updateProjectActionUI = function() {
     const action = selectedProjectAction();
     const reusingExisting = action === 'use';
+    const updatingExisting = action === 'update';
+    const actionChoices = document.getElementById('project-install-actions');
+    if (actionChoices) actionChoices.hidden = !isVerifiedProjectInstall(projectInstallState);
     const select = document.getElementById('project-version-select');
     const versionLabel = document.querySelector('label[for="project-version-select"]');
     const versionSummary = document.getElementById('project-version-summary');
@@ -1009,8 +1024,10 @@ window.updateProjectActionUI = function() {
     const button = document.getElementById('btn-version-continue');
     if (button) {
         button.textContent = reusingExisting
-            ? 'Продолжить с установленным репозиторием'
-            : 'Установить выбранную версию';
+            ? 'Продолжить с установленной версией'
+            : updatingExisting
+                ? 'Продолжить к обновлению'
+                : 'Установить выбранную версию';
     }
     window.updateProjectVersionPreview();
 };
@@ -1115,7 +1132,7 @@ function renderInstalledProjectState(state, initialLoad) {
             ' Если продолжить стандартную установку, текущий каталог будет сохранён в резервной копии перед заменой.';
     } else if (canVerifyExisting) {
         note.textContent = 'Обнаружен существующий ServeHub-2: ' + state.metadata.display_name +
-            ' (commit ' + state.metadata.commit_sha + '). Установщик автоматически использует этот репозиторий без повторной загрузки и замены кода. Для установки другой версии выберите пустую директорию.';
+            ' (commit ' + state.metadata.commit_sha + '). По умолчанию установщик использует текущую версию без загрузки и замены кода. Чтобы перейти на другой тег или ветку dev, выберите действие «Обновить установку».';
     } else {
         note.style.display = 'none';
         note.textContent = '';
@@ -1193,7 +1210,11 @@ window.updateProjectVersionPreview = function() {
         return;
     }
 
-    if (option.value === 'dev') {
+    if (selectedProjectAction() === 'update') {
+        summary.textContent = 'Текущая установка будет обновлена до ' + option.dataset.ref + ' (commit ' + option.dataset.sha + ').';
+        warning.textContent = 'Перед заменой текущая папка будет сохранена в резервной копии. Пользовательские файлы и конфигурация будут перенесены в новую версию; данные контейнеров и БД этим действием не изменяются.';
+        if (option.value === 'dev') warning.textContent += ' Ветка dev содержит последние изменения и может быть нестабильной.';
+    } else if (option.value === 'dev') {
         summary.textContent = 'Будет установлена ветка dev на текущем commit ' + option.dataset.sha + '.';
         warning.textContent = 'Ветка dev содержит последние изменения и может быть нестабильной. Установщик закрепит показанный commit; если ветка изменится до загрузки, установка остановится и потребует обновить список версий.';
     } else if (option.value.startsWith('tag:')) {
@@ -1252,6 +1273,7 @@ window.initializeProjectInstallDirectory = async function() {
             updateProjectDirectoryStatus(result.message || 'Не удалось определить каталог установки.', true);
             return;
         }
+        resetProjectActionChoice();
         projectInstallDirectory = result.directory;
         projectInstallState = result.installed;
         projectInstallDirectoryVerified = true;

@@ -394,6 +394,7 @@ jobs:
         working-directory: gui-installer/frontend
         run: |
           node --check src/main.js
+          pnpm test
           pnpm run build
       - name: Report high and lower frontend vulnerabilities (non-blocking)
         continue-on-error: true

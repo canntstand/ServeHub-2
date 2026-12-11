@@ -124,6 +124,24 @@
                         <div id="project-install-directory-status" class="version-summary" role="status">Определяем каталог установки...</div>
                     </div>
                     
+                    <fieldset id="project-install-actions" class="project-install-actions" hidden>
+                        <legend>Найденная установка</legend>
+                        <label class="project-action-choice">
+                            <input type="radio" name="project-install-action" value="use" checked onchange="selectProjectAction('use')">
+                            <span>
+                                <strong>Использовать текущую версию</strong>
+                                <small>Не скачивать код и не менять установленный проект.</small>
+                            </span>
+                        </label>
+                        <label class="project-action-choice">
+                            <input type="radio" name="project-install-action" value="update" onchange="selectProjectAction('update')">
+                            <span>
+                                <strong>Обновить установку</strong>
+                                <small>Выбрать тег или ветку dev и заменить код с сохранением резервной копии.</small>
+                            </span>
+                        </label>
+                    </fieldset>
+
                     <label for="project-version-select">Версия ServeHub-2</label>
                     <select id="project-version-select" onchange="updateProjectVersionPreview()" disabled>
                         <option value="">Загружаем доступные версии...</option>

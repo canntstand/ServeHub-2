@@ -25,8 +25,7 @@ import (
 
 const (
 	projectInstallDirName = "ServeHub-2-dev"
-	projectRepositoryAPI  = "https://api.github.com/repos/canntstand/ServeHub-2"
-	maxProjectArchiveSize = int64(256 << 20)
+		maxProjectArchiveSize = int64(256 << 20)
 	maxExpandedProjectSize = uint64(512 << 20)
 	maxProjectArchiveFiles = 50000
 	maxProjectIntegrityManifestSize = 16 << 20
@@ -34,6 +33,12 @@ const (
 )
 
 var (
+	projectRepositoryAPI = "https://api.github.com/repos/canntstand/ServeHub-2"
+	projectArchiveURL = func(commitSHA string) string {
+		return "https://codeload.github.com/canntstand/ServeHub-2/zip/" + commitSHA
+	}
+	projectDirectoryRename = os.Rename
+
 	fullCommitSHARegexp = regexp.MustCompile("^[0-9a-fA-F]{40}$")
 	integritySHA256Regexp = regexp.MustCompile("^[0-9a-fA-F]{64}$")
 	inputCommitSHARegexp = regexp.MustCompile("^[0-9a-fA-F]{7,40}$")
@@ -892,7 +897,7 @@ func installProjectVersion(ctx context.Context, requestedDir, action, mode, ref,
 		if err != nil {
 			return CheckResult{Success: false, Message: "Не удалось подготовить резервную копию текущего каталога: " + err.Error()}
 		}
-		if err := os.Rename(targetDir, backupDir); err != nil {
+		if err := projectDirectoryRename(targetDir, backupDir); err != nil {
 			return CheckResult{Success: false, Message: "Не удалось сохранить прежнюю версию в резервную копию: " + installationErrorMessage("резервное копирование", err)}
 		}
 	}
@@ -905,9 +910,9 @@ func installProjectVersion(ctx context.Context, requestedDir, action, mode, ref,
 			return CheckResult{Success: false, Message: "Не удалось повторно проверить каталог установки: " + targetErr.Error()}
 		}
 	}
-	if err := os.Rename(projectDir, targetDir); err != nil {
+	if err := projectDirectoryRename(projectDir, targetDir); err != nil {
 		if backupDir != "" {
-			if restoreErr := os.Rename(backupDir, targetDir); restoreErr != nil {
+			if restoreErr := projectDirectoryRename(backupDir, targetDir); restoreErr != nil {
 				return CheckResult{Success: false, Message: fmt.Sprintf("Не удалось переключить каталог на проверенную версию (%v) и восстановить прежний каталог (%v). Прежняя версия сохранена в резервной копии: %s", err, restoreErr, backupDir)}
 			}
 		}
@@ -919,10 +924,10 @@ func installProjectVersion(ctx context.Context, requestedDir, action, mode, ref,
 		!strings.EqualFold(installedState.Metadata.CommitSHA, resolution.CommitSHA) {
 		quarantine, quarantineErr := uniqueSiblingPath(parentDir, ".servehub-unverified-")
 		if quarantineErr == nil {
-			_ = os.Rename(targetDir, quarantine)
+			_ = projectDirectoryRename(targetDir, quarantine)
 		}
 		if backupDir != "" {
-			if restoreErr := os.Rename(backupDir, targetDir); restoreErr != nil {
+			if restoreErr := projectDirectoryRename(backupDir, targetDir); restoreErr != nil {
 				return CheckResult{Success: false, Message: "Финальная проверка после переключения не пройдена; восстановить старую версию автоматически не удалось. Резервная копия: " + backupDir}
 			}
 		}
@@ -1086,7 +1091,7 @@ func downloadProjectArchiveContext(ctx context.Context, commitSHA, destination s
 	if !isFullCommitSHA(commitSHA) {
 		return errors.New("попытка загрузки с некорректным commit SHA заблокирована")
 	}
-	requestURL := "https://codeload.github.com/canntstand/ServeHub-2/zip/" + commitSHA
+	requestURL := projectArchiveURL(commitSHA)
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, requestURL, nil)
 	if err != nil {
 		return err
