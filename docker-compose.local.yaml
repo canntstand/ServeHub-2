@@ -6,7 +6,7 @@ x-logging: &default-logging
 
 services:
   nginx:
-    image: nginx:1.30.6
+    image: nginx:1.30.9
     container_name: nginx
     logging: *default-logging
     ports:
@@ -89,7 +89,7 @@ services:
           memory: 1G
 
   homepage:
-    image: ghcr.io/gethomepage/homepage:v2.7.0
+    image: ghcr.io/gethomepage/homepage:v2.9.1
     container_name: homepage
     restart: unless-stopped
     logging: *default-logging
@@ -140,7 +140,7 @@ services:
           memory: 1G
 
   node-exporter:
-    image: prom/node-exporter:v1.12.1
+    image: prom/node-exporter:v1.13.1
     container_name: node-exporter
     logging: *default-logging
     restart: unless-stopped
@@ -175,7 +175,7 @@ services:
           memory: 1G
 
   cadvisor:
-    image: ghcr.io/google/cadvisor:0.60.6
+    image: ghcr.io/google/cadvisor:0.61.1
     container_name: cadvisor
     logging: *default-logging
     restart: unless-stopped
@@ -240,7 +240,7 @@ services:
           memory: 128M
 
   alloy:
-    image: grafana/alloy:v1.21.2
+    image: grafana/alloy:v1.22.1
     container_name: alloy
     restart: unless-stopped
     security_opt:
@@ -288,7 +288,7 @@ services:
 
   navidrome:
     container_name: navidrome
-    image: deluan/navidrome:0.64.2
+    image: deluan/navidrome:0.65.0
     restart: unless-stopped
     logging: *default-logging
     expose:
@@ -312,7 +312,7 @@ services:
           - navidrome-proxy
   audiobookshelf:
     container_name: audiobookshelf
-    image: advplyr/audiobookshelf:2.37.2
+    image: advplyr/audiobookshelf:2.38.0
     logging: *default-logging
     restart: unless-stopped
     expose:
@@ -336,7 +336,7 @@ services:
         aliases:
           - audiobookshelf-proxy
   nextcloud-db:
-    image: postgres:18.6
+    image: postgres:18.7
     container_name: nextcloud-db
     logging: *default-logging
     restart: unless-stopped
@@ -359,7 +359,7 @@ services:
           memory: 1G
 
   nextcloud-redis:
-    image: redis:8.8.3
+    image: redis:8.12.2
     container_name: nextcloud-redis
     restart: unless-stopped
     command:
@@ -444,7 +444,7 @@ services:
           memory: 512M
 
   vaultwarden-db:
-    image: postgres:18.6
+    image: postgres:18.7
     container_name: vaultwarden-db
     logging: *default-logging
     restart: unless-stopped
@@ -467,7 +467,7 @@ services:
           memory: 1G
 
   vaultwarden:
-    image: vaultwarden/server:1.37.4
+    image: vaultwarden/server:1.37.5
     container_name: vaultwarden
     logging: *default-logging
     restart: unless-stopped
@@ -497,7 +497,7 @@ services:
         aliases:
           - vaultwarden-proxy
   gitea:
-    image: gitea/gitea:28.2.0
+    image: gitea/gitea:28.4.0
     container_name: gitea
     logging: *default-logging
     environment:
@@ -524,7 +524,7 @@ services:
         aliases:
           - gitea-proxy
   homebox-db:
-    image: postgres:18.6
+    image: postgres:18.7
     container_name: homebox-db
     logging: *default-logging
     restart: unless-stopped
@@ -545,7 +545,7 @@ services:
           memory: 1G
 
   homebox:
-    image: ghcr.io/sysadminsmedia/homebox:0.27.0
+    image: ghcr.io/sysadminsmedia/homebox:0.27.1
     container_name: homebox
     logging: *default-logging
     restart: unless-stopped
@@ -581,7 +581,7 @@ services:
           - homebox-proxy
 
   actual-budget:
-    image: actualbudget/actual-server:26.10.0
+    image: actualbudget/actual-server:26.12.0
     container_name: actual-budget
     restart: unless-stopped
     logging: *default-logging

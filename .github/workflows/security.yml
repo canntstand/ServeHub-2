@@ -39,9 +39,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Set up Python tooling
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14.11"
       - name: Install YAML validator
         run: python -m pip install --disable-pip-version-check yamllint
       - name: Validate YAML syntax
@@ -70,17 +70,17 @@ jobs:
         run: |
           docker run --rm --entrypoint /bin/alloy \
             -v "$GITHUB_WORKSPACE/configs/alloy:/etc/alloy:ro" \
-            grafana/alloy:v1.21.2 validate /etc/alloy/remote.alloy
+            grafana/alloy:v1.22.1 validate /etc/alloy/remote.alloy
           docker run --rm --entrypoint /bin/alloy \
             -v "$GITHUB_WORKSPACE/configs/alloy:/etc/alloy:ro" \
-            grafana/alloy:v1.21.2 validate /etc/alloy/local.alloy
+            grafana/alloy:v1.22.1 validate /etc/alloy/local.alloy
       - name: Test Prometheus alert rules
         id: prometheus_rules_validation
         continue-on-error: true
         run: |
           docker run --rm --entrypoint promtool \
             -v "$GITHUB_WORKSPACE/configs/monitoring:/etc/prometheus:ro" \
-            prom/prometheus:v3.15.1 \
+            prom/prometheus:v3.16.0 \
             test rules /etc/prometheus/alert_rules.test.yml
       - name: Enforce configuration checks
         if: always()
@@ -103,9 +103,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14.11"
       - name: Install Ansible validators
         run: python -m pip install --disable-pip-version-check ansible ansible-lint
       - name: Check Ansible syntax
@@ -117,7 +117,7 @@ jobs:
             "git+https://github.com/ansible-collections/community.library_inventory_filtering.git,1.1.5"
           ansible-galaxy collection install --no-deps \
             "git+https://github.com/ansible-collections/ansible.posix.git,2.2.2" \
-            "git+https://github.com/ansible-collections/community.docker.git,5.4.0"
+            "git+https://github.com/ansible-collections/community.docker.git,5.4.1"
           ansible-playbook -i ansible/inventory.ini ansible/deploy.yml --syntax-check
           ansible-playbook -i ansible/inventory.ini gui-installer/preflight_edge.yml --syntax-check
       - name: Report Ansible lint findings (non-blocking initially)
@@ -135,9 +135,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14.11"
       - name: Install YAML parser
         run: python -m pip install --disable-pip-version-check PyYAML
       - name: Validate shell and embedded firewall syntax
@@ -218,7 +218,7 @@ jobs:
       - name: Set up Trivy
         uses: aquasecurity/setup-trivy@v0.3.1
         with:
-          version: v0.76.1
+          version: v0.77.0
       - name: Block critical repository misconfigurations
         id: trivy_misconfig
         continue-on-error: true
@@ -251,7 +251,7 @@ jobs:
       - name: Set up Trivy
         uses: aquasecurity/setup-trivy@v0.3.1
         with:
-          version: v0.76.1
+          version: v0.77.0
       - name: Build and scan Compose and custom images for critical vulnerabilities
         id: container_image_scan
         continue-on-error: true
@@ -282,17 +282,8 @@ jobs:
             exit 1
           fi
           non_blocking_critical_images=(
-            "actualbudget/actual-server:26.10.0"
-            "advplyr/audiobookshelf:2.37.2"
             "ghcr.io/henrywhitaker3/adguard-exporter:v1.2.1"
-            "nousresearch/hermes-agent:v0.22.5"
             "nextcloud:34-apache"
-            "nginx:1.30.6"
-            "postgres:18.6"
-            "vaultwarden/server:1.37.4"
-            "ghcr.io/sysadminsmedia/homebox:0.27.0"
-            "gitea/gitea:28.2.0"
-            "grafana/grafana:13.2.4-slim"
           )
           critical_failed=$build_failed
           for image in "${images[@]}"; do
@@ -373,17 +364,17 @@ jobs:
         run: |
           mkdir -p frontend/dist
           touch frontend/dist/.gitkeep
-          go install github.com/wailsapp/wails/v2/cmd/wails@v2.16.0
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
           "$(go env GOPATH)/bin/wails" generate module
           test -s frontend/wailsjs/go/main/App.js
           test -s frontend/wailsjs/runtime/runtime.js
       - name: Set up Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
-          node-version: "22"
+          node-version: "26.15.0"
           package-manager-cache: false
       - name: Set up pnpm
-        uses: pnpm/action-setup@v6.1.0
+        uses: pnpm/action-setup@v6.1.1
         with:
           version: 9.15.9
       - name: Install frontend dependencies

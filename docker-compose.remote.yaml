@@ -44,7 +44,7 @@ services:
       start_period: 10s
 
   blackbox-exporter:
-    image: prom/blackbox-exporter:v0.29.1
+    image: prom/blackbox-exporter:v0.30.0
     container_name: blackbox-exporter
     logging: *default-logging
     restart: unless-stopped
@@ -78,7 +78,7 @@ services:
 
 
   adguardhome:
-    image: adguard/adguardhome:v0.107.79
+    image: adguard/adguardhome:v0.107.80
     container_name: adguardhome
     logging: *default-logging
     restart: unless-stopped
@@ -122,7 +122,7 @@ services:
         condition: service_healthy
 
   node-exporter:
-    image: prom/node-exporter:v1.12.1
+    image: prom/node-exporter:v1.13.1
     container_name: node-exporter
     logging: *default-logging
     restart: unless-stopped
@@ -157,7 +157,7 @@ services:
         condition: service_healthy
 
   cadvisor:
-    image: ghcr.io/google/cadvisor:0.60.6
+    image: ghcr.io/google/cadvisor:0.61.1
     container_name: cadvisor
     logging: *default-logging
     restart: unless-stopped
@@ -199,7 +199,7 @@ services:
         condition: service_healthy
 
   loki:
-    image: grafana/loki:3.7.8
+    image: grafana/loki:3.7.11
     container_name: loki
     restart: unless-stopped
     cap_drop:
@@ -225,7 +225,7 @@ services:
           memory: 1G
 
   alertmanager:
-    image: prom/alertmanager:v0.34.1
+    image: prom/alertmanager:v0.35.1
     container_name: alertmanager
     logging: *default-logging
     restart: unless-stopped
@@ -255,7 +255,7 @@ services:
         condition: service_healthy
 
   prometheus:
-    image: prom/prometheus:v3.15.1
+    image: prom/prometheus:v3.16.0
     container_name: prometheus
     logging: *default-logging
     restart: unless-stopped
@@ -294,7 +294,7 @@ services:
           memory: 1G
 
   grafana:
-    image: grafana/grafana:13.2.4-slim
+    image: grafana/grafana:13.4.0-slim
     container_name: grafana
     logging: *default-logging
     restart: unless-stopped
@@ -359,7 +359,7 @@ services:
           memory: 128M
 
   alloy:
-    image: grafana/alloy:v1.21.2
+    image: grafana/alloy:v1.22.1
     container_name: alloy
     restart: unless-stopped
     security_opt:
@@ -386,7 +386,7 @@ services:
           memory: 1G
 
   hermes:
-    image: nousresearch/hermes-agent:v0.22.5
+    image: nousresearch/hermes-agent:v0.23.6
     container_name: hermes
     restart: unless-stopped
     logging: *default-logging

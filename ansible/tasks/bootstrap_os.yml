@@ -285,10 +285,10 @@
 
 - name: "[Backup] Установка/обновление до фиксированной версии borgmatic"
   ansible.builtin.command:
-    cmd: "pipx install --force borgmatic=={{ borgmatic_version | default('2.1.10') }}"
+    cmd: "pipx install --force borgmatic=={{ borgmatic_version | default('2.2.2') }}"
   when: >-
     borgmatic_version_check.rc != 0 or
-    (borgmatic_version | default('2.1.10')) not in borgmatic_version_check.stdout
+    (borgmatic_version | default('2.2.2')) not in borgmatic_version_check.stdout
   environment:
     PIPX_HOME: /opt/pipx
     PIPX_BIN_DIR: /usr/local/bin
