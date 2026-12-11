@@ -23,6 +23,7 @@ __pycache__/
 gui-installer/frontend/node_modules/
 gui-installer/frontend/dist/
 gui-installer/frontend/wailsjs/
+gui-installer/frontend/package.json.md5
 
 gui-installer/build/bin/
 gui-installer/build/linux/
