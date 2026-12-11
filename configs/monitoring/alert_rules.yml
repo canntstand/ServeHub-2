@@ -2,13 +2,22 @@ groups:
   - name: blackbox_probe_alerts
     rules:
       - alert: WorkloadServerDown
-        expr: up{job="node-exporter-local"} == 0
+        expr: up{job="node-exporter-local", server="workload"} == 0
         for: 5m
         labels:
           severity: critical
         annotations:
           summary: "Локальный сервер Workload недоступен"
-          description: "Node Exporter на {{ $labels.instance }} не отвечает более 5 минут. Проверки через локальный Nginx подавлены до восстановления узла."
+          description: "Node Exporter Workload на {{ $labels.instance }} не отвечает более 5 минут. Проверки, зависящие от Workload, подавлены."
+
+      - alert: EdgeServerDown
+        expr: up{job="node-exporter-vps", server="edge"} == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Удалённый сервер Edge/VPS недоступен"
+          description: "Node Exporter Edge на {{ $labels.instance }} не отвечает более 5 минут. Проверки, зависящие от Edge, подавлены."
 
       - alert: WorkloadNginxDown
         expr: |
@@ -16,7 +25,7 @@ groups:
             probe_success{job="blackbox-http", check_name="Workload Nginx health endpoint"} == 0
           )
           and on() (
-            up{job="node-exporter-local"} == 1
+            up{job="node-exporter-local", server="workload"} == 1
           )
         for: 5m
         labels:
@@ -32,14 +41,36 @@ groups:
               probe_success{job="blackbox-http", dependency="workload", check_name!="Workload Nginx health endpoint"} == 0
             )
             and on() (
-              up{job="node-exporter-local"} == 1
+              up{job="node-exporter-local", server="workload"} == 1
             )
             and on() (
               probe_success{job="blackbox-http", check_name="Workload Nginx health endpoint"} == 1
             )
           )
           or
-          probe_success{job="blackbox-http", dependency="edge"} == 0
+          (
+            (
+              probe_success{job="blackbox-http", dependency="edge"} == 0
+            )
+            and on() (
+              up{job="node-exporter-vps", server="edge"} == 1
+            )
+          )
+          or
+          (
+            (
+              probe_success{job="blackbox-http", dependency="workload+edge"} == 0
+            )
+            and on() (
+              up{job="node-exporter-local", server="workload"} == 1
+            )
+            and on() (
+              probe_success{job="blackbox-http", check_name="Workload Nginx health endpoint"} == 1
+            )
+            and on() (
+              up{job="node-exporter-vps", server="edge"} == 1
+            )
+          )
         for: 10m
         keep_firing_for: 5m
         labels:
@@ -69,7 +100,10 @@ groups:
   - name: container_alerts
     rules:
       - alert: ContainerDown
-        expr: time() - container_last_seen{name!=""} > 300
+        expr: |
+          (time() - container_last_seen{name!=""} > 300)
+          and on(server)
+          (up{job=~"node-exporter-local|node-exporter-vps"} == 1)
         for: 2m
         labels:
           severity: critical
@@ -82,13 +116,16 @@ groups:
       - alert: ExporterDown
         expr: |
           (
-            up{job=~"cadvisor-local|nginx-exporter-local"} == 0
-            and on() (
-              up{job="node-exporter-local"} == 1
-            )
+            up{job=~"cadvisor-local|nginx-exporter-local", server="workload"} == 0
+            and on(server)
+            up{job="node-exporter-local", server="workload"} == 1
           )
           or
-          up{job=~"node-exporter-vps|cadvisor-vps|adguardhome-exporter|blackbox-exporter"} == 0
+          (
+            up{job=~"cadvisor-vps|adguardhome-exporter|blackbox-exporter", server="edge"} == 0
+            and on(server)
+            up{job="node-exporter-vps", server="edge"} == 1
+          )
         for: 5m
         labels:
           severity: critical
@@ -99,7 +136,10 @@ groups:
   - name: critical_target_alerts
     rules:
       - alert: CriticalTargetDown
-        expr: up{job=~"prometheus|alertmanager|grafana|loki|wg-easy"} == 0
+        expr: |
+          up{job=~"prometheus|alertmanager|grafana|loki|wg-easy", server="edge"} == 0
+          and on(server)
+          up{job="node-exporter-vps", server="edge"} == 1
         for: 5m
         labels:
           severity: critical
@@ -110,7 +150,12 @@ groups:
   - name: host_alerts
     rules:
       - alert: HighCpuUsage
-        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        expr: |
+          (
+            100 - (avg by(instance, server) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+          )
+          and on(server)
+          up{job=~"node-exporter-local|node-exporter-vps"} == 1
         for: 5m
         labels:
           severity: warning
@@ -119,7 +164,12 @@ groups:
           description: "Нагрузка на CPU сервера превышает 90% (текущее значение: {{ $value | printf \"%.2f\" }}%)."
 
       - alert: LowMemory
-        expr: (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 < 10
+        expr: |
+          (
+            (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 < 10
+          )
+          and on(server)
+          up{job=~"node-exporter-local|node-exporter-vps"} == 1
         for: 5m
         labels:
           severity: warning
@@ -130,7 +180,12 @@ groups:
   - name: disk_alerts
     rules:
       - alert: LowDiskSpace
-        expr: (node_filesystem_size_bytes - node_filesystem_free_bytes) / node_filesystem_size_bytes * 100 > 85
+        expr: |
+          (
+            (node_filesystem_size_bytes - node_filesystem_free_bytes) / node_filesystem_size_bytes * 100 > 85
+          )
+          and on(server)
+          up{job=~"node-exporter-local|node-exporter-vps"} == 1
         for: 10m
         labels:
           severity: warning
@@ -141,7 +196,10 @@ groups:
   - name: borgmatic_alerts
     rules:
       - alert: BorgmaticBackupFailed
-        expr: servehub_borgmatic_backup_last_run_success == 0
+        expr: |
+          (servehub_borgmatic_backup_last_run_success == 0)
+          and on(server)
+          up{job=~"node-exporter-local|node-exporter-vps"} == 1
         for: 5m
         labels:
           severity: critical
@@ -151,8 +209,12 @@ groups:
 
       - alert: BorgmaticBackupTooOld
         expr: |
-          (time() - servehub_borgmatic_backup_last_success_timestamp_seconds > 108000)
-          and on(instance) (servehub_borgmatic_backup_last_success_timestamp_seconds > 0)
+          (
+            (time() - servehub_borgmatic_backup_last_success_timestamp_seconds > 108000)
+            and on(instance) (servehub_borgmatic_backup_last_success_timestamp_seconds > 0)
+          )
+          and on(server)
+          up{job=~"node-exporter-local|node-exporter-vps"} == 1
         for: 10m
         labels:
           severity: critical
@@ -161,7 +223,10 @@ groups:
           description: "Последняя успешная копия старше 30 часов на {{ $labels.instance }}."
 
       - alert: OffsiteBackupFailed
-        expr: servehub_offsite_backup_last_run_success == 0
+        expr: |
+          (servehub_offsite_backup_last_run_success == 0)
+          and on(server)
+          up{job=~"node-exporter-local|node-exporter-vps"} == 1
         for: 5m
         labels:
           severity: critical
@@ -171,8 +236,12 @@ groups:
 
       - alert: OffsiteBackupTooOld
         expr: |
-          (time() - servehub_offsite_backup_last_success_timestamp_seconds > 108000)
-          and on(instance) (servehub_offsite_backup_last_success_timestamp_seconds > 0)
+          (
+            (time() - servehub_offsite_backup_last_success_timestamp_seconds > 108000)
+            and on(instance) (servehub_offsite_backup_last_success_timestamp_seconds > 0)
+          )
+          and on(server)
+          up{job=~"node-exporter-local|node-exporter-vps"} == 1
         for: 10m
         labels:
           severity: critical
@@ -181,7 +250,10 @@ groups:
           description: "Последняя проверенная копия в S3 старше 30 часов на {{ $labels.instance }}."
 
       - alert: BackupStackRestoreFailed
-        expr: servehub_backup_stack_restore_success == 0
+        expr: |
+          (servehub_backup_stack_restore_success == 0)
+          and on(server)
+          up{job=~"node-exporter-local|node-exporter-vps"} == 1
         for: 2m
         labels:
           severity: critical
@@ -191,8 +263,12 @@ groups:
 
       - alert: BackupPipelineTooOld
         expr: |
-          (time() - servehub_backup_pipeline_last_success_timestamp_seconds > 108000)
-          and on(instance) (servehub_backup_pipeline_last_success_timestamp_seconds > 0)
+          (
+            (time() - servehub_backup_pipeline_last_success_timestamp_seconds > 108000)
+            and on(instance) (servehub_backup_pipeline_last_success_timestamp_seconds > 0)
+          )
+          and on(server)
+          up{job=~"node-exporter-local|node-exporter-vps"} == 1
         for: 10m
         labels:
           severity: critical

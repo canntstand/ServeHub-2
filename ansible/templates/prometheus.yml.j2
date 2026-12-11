@@ -14,6 +14,8 @@ scrape_configs:
   - job_name: blackbox-exporter
     static_configs:
       - targets: ["127.0.0.1:9115"]
+        labels:
+          server: "edge"
 
   - job_name: blackbox-http
     scrape_interval: 5m
@@ -37,11 +39,11 @@ scrape_configs:
       - targets: ["https://grafana.{{ server_name }}/api/health"]
         labels:
           check_name: "Grafana"
-          dependency: "workload"
+          dependency: "workload+edge"
       - targets: ["https://hermes.{{ server_name }}/health-check"]
         labels:
           check_name: "Hermes Agent"
-          dependency: "workload"
+          dependency: "workload+edge"
       - targets: ["https://actual.{{ server_name }}/"]
         labels:
           check_name: "Actual Budget"
@@ -49,11 +51,11 @@ scrape_configs:
       - targets: ["https://prometheus.{{ server_name }}/-/ready"]
         labels:
           check_name: "Prometheus"
-          dependency: "workload"
+          dependency: "workload+edge"
       - targets: ["https://alertmanager.{{ server_name }}/-/ready"]
         labels:
           check_name: "Alertmanager"
-          dependency: "workload"
+          dependency: "workload+edge"
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
@@ -84,44 +86,66 @@ scrape_configs:
   - job_name: node-exporter-local
     static_configs:
       - targets: ["10.8.0.2:9100"]
+        labels:
+          server: "workload"
 
   - job_name: node-exporter-vps
     static_configs:
       - targets: ["10.8.0.1:9100"]
+        labels:
+          server: "edge"
 
   - job_name: cadvisor-local
     static_configs:
       - targets: ["10.8.0.2:8090"]
+        labels:
+          server: "workload"
 
   - job_name: cadvisor-vps
     static_configs:
       - targets: ["10.8.0.1:8090"]
+        labels:
+          server: "edge"
 
   - job_name: nginx-exporter-local
     static_configs:
       - targets: ["10.8.0.2:9113"]
+        labels:
+          server: "workload"
 
   - job_name: adguardhome-exporter
     static_configs:
       - targets: ["10.8.0.1:9618"]
+        labels:
+          server: "edge"
 
   - job_name: prometheus
     static_configs:
       - targets: ["10.8.0.1:9090"]
+        labels:
+          server: "edge"
 
   - job_name: alertmanager
     static_configs:
       - targets: ["10.8.0.1:9093"]
+        labels:
+          server: "edge"
 
   - job_name: grafana
     static_configs:
       - targets: ["10.8.0.1:3000"]
+        labels:
+          server: "edge"
 
   - job_name: loki
     static_configs:
       - targets: ["10.8.0.1:3100"]
+        labels:
+          server: "edge"
 
   - job_name: wg-easy
     metrics_path: /metrics/prometheus
     static_configs:
       - targets: ["10.8.0.1:51821"]
+        labels:
+          server: "edge"
