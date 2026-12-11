@@ -2,27 +2,22 @@ name: Security checks
 
 on:
   push:
-    branches: [dev]
+    branches: [main, dev]
   pull_request:
-    branches: [dev]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  repository:
-    name: Repository, dependencies and configuration
+  secrets:
+    name: Secrets and Git history
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
     steps:
-      - name: Checkout full history
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
       - name: Scan repository history for secrets
         id: gitleaks_scan
         continue-on-error: true
@@ -31,15 +26,24 @@ jobs:
             -v "$GITHUB_WORKSPACE:/path:ro" \
             ghcr.io/gitleaks/gitleaks:v8.30.1 \
             detect --source=/path --config=/path/.gitleaks.toml --redact --no-banner --exit-code 1
+      - name: Enforce secrets check
+        if: always()
+        env:
+          OUTCOME: ${{ steps.gitleaks_scan.outcome }}
+        run: |
+          test "$OUTCOME" = success || { echo "::error::Gitleaks failed (outcome: $OUTCOME)"; exit 1; }
 
+  config:
+    name: YAML, Compose and monitoring configuration
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
       - name: Set up Python tooling
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-
-      - name: Install YAML and Ansible validators
-        run: python -m pip install --disable-pip-version-check yamllint ansible-lint
-
+      - name: Install YAML validator
+        run: python -m pip install --disable-pip-version-check yamllint
       - name: Validate YAML syntax
         id: yaml_validation
         continue-on-error: true
@@ -52,7 +56,58 @@ jobs:
             gui-installer/preflight_edge.yml \
             configs/blackbox/blackbox.yml configs/monitoring/alert_rules.yml \
             configs/monitoring/alert_rules.test.yml
+      - name: Validate Docker Compose configuration
+        id: compose_validation
+        continue-on-error: true
+        env:
+          SERVER_NAME: servehub.test
+        run: |
+          docker compose -f docker-compose.local.yaml config --quiet
+          docker compose -f docker-compose.remote.yaml config --quiet
+      - name: Validate Grafana Alloy configurations
+        id: alloy_validation
+        continue-on-error: true
+        run: |
+          docker run --rm --entrypoint /bin/alloy \
+            -v "$GITHUB_WORKSPACE/configs/alloy:/etc/alloy:ro" \
+            grafana/alloy:v1.21.2 validate /etc/alloy/remote.alloy
+          docker run --rm --entrypoint /bin/alloy \
+            -v "$GITHUB_WORKSPACE/configs/alloy:/etc/alloy:ro" \
+            grafana/alloy:v1.21.2 validate /etc/alloy/local.alloy
+      - name: Test Prometheus alert rules
+        id: prometheus_rules_validation
+        continue-on-error: true
+        run: |
+          docker run --rm --entrypoint promtool \
+            -v "$GITHUB_WORKSPACE/configs/monitoring:/etc/prometheus:ro" \
+            prom/prometheus:v3.15.1 \
+            test rules /etc/prometheus/alert_rules.test.yml
+      - name: Enforce configuration checks
+        if: always()
+        env:
+          YAML_OUTCOME: ${{ steps.yaml_validation.outcome }}
+          COMPOSE_OUTCOME: ${{ steps.compose_validation.outcome }}
+          ALLOY_OUTCOME: ${{ steps.alloy_validation.outcome }}
+          PROMETHEUS_OUTCOME: ${{ steps.prometheus_rules_validation.outcome }}
+        run: |
+          set -u
+          failed=0
+          for item in "YAML:$YAML_OUTCOME" "Docker Compose:$COMPOSE_OUTCOME" "Grafana Alloy:$ALLOY_OUTCOME" "Prometheus rules:$PROMETHEUS_OUTCOME"; do
+            name="${item%%:*}"; outcome="${item#*:}"
+            if [ "$outcome" != success ]; then echo "::error::$name failed (outcome: $outcome)"; failed=1; fi
+          done
+          exit "$failed"
 
+  ansible:
+    name: Ansible syntax and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install Ansible validators
+        run: python -m pip install --disable-pip-version-check ansible ansible-lint
       - name: Check Ansible syntax
         id: ansible_syntax
         continue-on-error: true
@@ -65,37 +120,26 @@ jobs:
             "git+https://github.com/ansible-collections/community.docker.git,5.4.0"
           ansible-playbook -i ansible/inventory.ini ansible/deploy.yml --syntax-check
           ansible-playbook -i ansible/inventory.ini gui-installer/preflight_edge.yml --syntax-check
-
-
-      - name: Validate Docker Compose configuration
-        id: compose_validation
+      - name: Report Ansible lint findings (non-blocking initially)
         continue-on-error: true
+        run: ansible-lint --profile min ansible/deploy.yml
+      - name: Enforce Ansible syntax check
+        if: always()
         env:
-          SERVER_NAME: servehub.test
+          OUTCOME: ${{ steps.ansible_syntax.outcome }}
         run: |
-          docker compose -f docker-compose.local.yaml config --quiet
-          docker compose -f docker-compose.remote.yaml config --quiet
+          test "$OUTCOME" = success || { echo "::error::Ansible syntax check failed (outcome: $OUTCOME)"; exit 1; }
 
-      - name: Validate Grafana Alloy configurations
-        id: alloy_validation
-        continue-on-error: true
-        run: |
-          docker run --rm --entrypoint /bin/alloy \
-            -v "$GITHUB_WORKSPACE/configs/alloy:/etc/alloy:ro" \
-            grafana/alloy:v1.21.2 validate /etc/alloy/remote.alloy
-          docker run --rm --entrypoint /bin/alloy \
-            -v "$GITHUB_WORKSPACE/configs/alloy:/etc/alloy:ro" \
-            grafana/alloy:v1.21.2 validate /etc/alloy/local.alloy
-
-      - name: Test Prometheus alert rules
-        id: prometheus_rules_validation
-        continue-on-error: true
-        run: |
-          docker run --rm --entrypoint promtool \
-            -v "$GITHUB_WORKSPACE/configs/monitoring:/etc/prometheus:ro" \
-            prom/prometheus:v3.15.1 \
-            test rules /etc/prometheus/alert_rules.test.yml
-
+  shell:
+    name: Shell and embedded firewall checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install YAML parser
+        run: python -m pip install --disable-pip-version-check PyYAML
       - name: Validate shell and embedded firewall syntax
         id: shell_syntax
         continue-on-error: true
@@ -108,9 +152,7 @@ jobs:
           python - <<'PY'
           import re
           import subprocess
-          import sys
           from pathlib import Path
-
           import yaml
 
           backup_script = Path("scripts/borgmatic_with_metrics.sh").read_text(encoding="utf-8")
@@ -123,18 +165,12 @@ jobs:
           )
           missing_contract = [item for item in backup_contract if item not in backup_script]
           if missing_contract:
-              raise SystemExit(
-                  "Backup pipeline status/metric contract is broken: "
-                  + ", ".join(missing_contract)
-              )
+              raise SystemExit("Backup pipeline status/metric contract is broken: " + ", ".join(missing_contract))
           if backup_script.count("PIPELINE_SUCCESS=1") != 2:
               raise SystemExit("Expected success metric assignment in normal and EXIT-trap paths")
           print("Backup pipeline exit-status and Prometheus metric contract OK")
 
-          paths = (
-              "ansible/tasks/setup_local.yml",
-              "ansible/tasks/setup_remote.yml",
-          )
+          paths = ("ansible/tasks/setup_local.yml", "ansible/tasks/setup_remote.yml")
           for filename in paths:
               tasks = yaml.safe_load(Path(filename).read_text(encoding="utf-8"))
               found = 0
@@ -147,20 +183,20 @@ jobs:
                       continue
                   if "SERVEHUB_INPUT" not in content or "SERVEHUB_DOCKER_USER" not in content:
                       continue
-                  content = re.sub(
-                      r"(?m)^([ \t]*OUT_IFACE=)\{\{[^\n]*\}\}[ \t]*$",
-                      r'\1"eth0"',
-                      content,
-                  )
+                  replacements = {
+                      "OUT_IFACE": '"eth0"',
+                      "VPN_PORT": "51820",
+                      "VPN_LEGACY_PORT": "51820",
+                  }
+                  for variable, value in replacements.items():
+                      content = re.sub(
+                          rf"(?m)^([ \\t]*{variable}=)\\{{\\{{[^\\n]*?\\}}\\}}[ \\t]*$",
+                          lambda match, value=value: match.group(1) + value,
+                          content,
+                      )
                   if "{{" in content or "}}" in content:
                       raise SystemExit(f"{filename}: unexpanded Jinja expression in firewall script")
-                  result = subprocess.run(
-                      ["bash", "-n"],
-                      input=content,
-                      text=True,
-                      capture_output=True,
-                      check=False,
-                  )
+                  result = subprocess.run(["bash", "-n"], input=content, text=True, capture_output=True, check=False)
                   if result.returncode:
                       raise SystemExit(f"{filename}: bash -n failed:\\n{result.stderr}")
                   found += 1
@@ -168,30 +204,55 @@ jobs:
                   raise SystemExit(f"{filename}: expected one firewall script, found {found}")
               print(f"{filename}: firewall script syntax OK")
           PY
+      - name: Enforce shell checks
+        if: always()
+        env:
+          OUTCOME: ${{ steps.shell_syntax.outcome }}
+        run: |
+          test "$OUTCOME" = success || { echo "::error::Shell/firewall checks failed (outcome: $OUTCOME)"; exit 1; }
 
-      - name: Report Ansible lint findings (non-blocking initially)
-        continue-on-error: true
-        run: ansible-lint --profile min ansible/deploy.yml
-
+  source-security:
+    name: Source and dependency security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
       - name: Set up Trivy
         uses: aquasecurity/setup-trivy@v0.3.1
         with:
           version: v0.76.1
-
       - name: Block critical repository misconfigurations
         id: trivy_misconfig
         continue-on-error: true
         run: trivy fs --no-progress --scanners misconfig --severity CRITICAL --exit-code 1 .
-
       - name: Block critical source dependency vulnerabilities
         id: trivy_source_vulns
         continue-on-error: true
         run: trivy fs --no-progress --scanners vuln --severity CRITICAL --exit-code 1 .
-
       - name: Report non-critical repository findings (non-blocking)
         continue-on-error: true
         run: trivy fs --no-progress --scanners vuln,misconfig --severity HIGH,MEDIUM,LOW --exit-code 0 .
+      - name: Enforce critical source scans
+        if: always()
+        env:
+          MISCONFIG_OUTCOME: ${{ steps.trivy_misconfig.outcome }}
+          VULNS_OUTCOME: ${{ steps.trivy_source_vulns.outcome }}
+        run: |
+          failed=0
+          for item in "Trivy misconfiguration:$MISCONFIG_OUTCOME" "Trivy source vulnerabilities:$VULNS_OUTCOME"; do
+            name="${item%%:*}"; outcome="${item#*:}"
+            if [ "$outcome" != success ]; then echo "::error::$name failed (outcome: $outcome)"; failed=1; fi
+          done
+          exit "$failed"
 
+  container-security:
+    name: Container build and image security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Trivy
+        uses: aquasecurity/setup-trivy@v0.3.1
+        with:
+          version: v0.76.1
       - name: Build and scan Compose and custom images for critical vulnerabilities
         id: container_image_scan
         continue-on-error: true
@@ -203,18 +264,15 @@ jobs:
           docker build --pull -f Dockerfile.certbot -t servehub-ci/certbot:scan . || build_failed=1
           docker build --pull -f ansible/container/Dockerfile -t servehub-ci/ansible:scan ansible/container || build_failed=1
           {
-            grep -hE '^[[:space:]]+image:[[:space:]]*[^[:space:]]+' \
-              docker-compose.local.yaml docker-compose.remote.yaml |
+            grep -hE '^[[:space:]]+image:[[:space:]]*[^[:space:]]+' docker-compose.local.yaml docker-compose.remote.yaml |
               sed -E 's/^[[:space:]]*image:[[:space:]]*//' || true
-            printf '%s\n' 'servehub-ci/amnezia-client:scan' 'servehub-ci/certbot:scan' 'servehub-ci/ansible:scan'
+            printf '%s\\n' 'servehub-ci/amnezia-client:scan' 'servehub-ci/certbot:scan' 'servehub-ci/ansible:scan'
           } | sort -u > /tmp/servehub-images.txt
-
           mapfile -t images < /tmp/servehub-images.txt
           if [ "${#images[@]}" -eq 0 ]; then
             echo "::error::No container images were found in the Compose files or Dockerfiles."
             exit 1
           fi
-
           non_blocking_critical_images=(
             "actualbudget/actual-server:26.10.0"
             "advplyr/audiobookshelf:2.37.2"
@@ -228,11 +286,10 @@ jobs:
             "gitea/gitea:28.2.0"
             "grafana/grafana:13.2.4-slim"
           )
-
           critical_failed=$build_failed
           for image in "${images[@]}"; do
             echo "::group::Trivy image scan: $image"
-            if printf '%s\n' "${non_blocking_critical_images[@]}" | grep -Fxq -- "$image"; then
+            if printf '%s\\n' "${non_blocking_critical_images[@]}" | grep -Fxq -- "$image"; then
               echo "::warning::CRITICAL vulnerability findings are non-blocking for this explicitly allowlisted image tag: $image"
               trivy image --no-progress --scanners vuln --severity CRITICAL --exit-code 0 "$image" || true
             else
@@ -245,26 +302,33 @@ jobs:
             echo "::endgroup::"
           done
           exit "$critical_failed"
+      - name: Enforce container image check
+        if: always()
+        env:
+          OUTCOME: ${{ steps.container_image_scan.outcome }}
+        run: |
+          test "$OUTCOME" = success || { echo "::error::Container image build/scan failed (outcome: $OUTCOME)"; exit 1; }
 
+  go:
+    name: Go tests and vulnerability report
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
           go-version-file: gui-installer/go.mod
           cache-dependency-path: gui-installer/go.sum
-
       - name: Generate Wails frontend bindings
         working-directory: gui-installer
         run: |
           mkdir -p frontend/dist
           touch frontend/dist/.gitkeep
-
           go install github.com/wailsapp/wails/v2/cmd/wails@v2.13.0
           "$(go env GOPATH)/bin/wails" generate module
-
       - name: Test GUI installer Go package
         working-directory: gui-installer
         run: go test ./...
-
       - name: Report Go module vulnerabilities (non-blocking)
         continue-on-error: true
         working-directory: gui-installer
@@ -272,21 +336,23 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@latest
           "$(go env GOPATH)/bin/govulncheck" ./...
 
+  frontend:
+    name: Frontend build and dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
       - name: Set up Node.js
         uses: actions/setup-node@v7.1.0
         with:
           node-version: "22"
           package-manager-cache: false
-
       - name: Set up pnpm
         uses: pnpm/action-setup@v6.1.0
         with:
           version: 9.15.9
-
       - name: Install frontend dependencies
         working-directory: gui-installer/frontend
         run: pnpm install --frozen-lockfile
-
       - name: Validate GUI installer frontend
         id: frontend_build_validation
         continue-on-error: true
@@ -294,54 +360,57 @@ jobs:
         run: |
           node --check src/main.js
           pnpm run build
-
       - name: Report high and lower frontend vulnerabilities (non-blocking)
         continue-on-error: true
         working-directory: gui-installer/frontend
         run: pnpm audit --audit-level=high
-
       - name: Block critical frontend vulnerabilities
         id: frontend_critical_audit
         continue-on-error: true
         working-directory: gui-installer/frontend
         run: pnpm audit --audit-level=critical
-
-      - name: Enforce blocking security checks
+      - name: Enforce frontend checks
         if: always()
         env:
-          GITLEAKS_OUTCOME: ${{ steps.gitleaks_scan.outcome }}
-          YAML_OUTCOME: ${{ steps.yaml_validation.outcome }}
-          ANSIBLE_OUTCOME: ${{ steps.ansible_syntax.outcome }}
-          COMPOSE_OUTCOME: ${{ steps.compose_validation.outcome }}
-          PROMETHEUS_RULES_OUTCOME: ${{ steps.prometheus_rules_validation.outcome }}
-          ALLOY_OUTCOME: ${{ steps.alloy_validation.outcome }}
-          SHELL_SYNTAX_OUTCOME: ${{ steps.shell_syntax.outcome }}
-          TRIVY_MISCONFIG_OUTCOME: ${{ steps.trivy_misconfig.outcome }}
-          TRIVY_SOURCE_VULNS_OUTCOME: ${{ steps.trivy_source_vulns.outcome }}
-          IMAGE_SCAN_OUTCOME: ${{ steps.container_image_scan.outcome }}
-          FRONTEND_AUDIT_OUTCOME: ${{ steps.frontend_critical_audit.outcome }}
-          FRONTEND_BUILD_OUTCOME: ${{ steps.frontend_build_validation.outcome }}
+          BUILD_OUTCOME: ${{ steps.frontend_build_validation.outcome }}
+          AUDIT_OUTCOME: ${{ steps.frontend_critical_audit.outcome }}
+        run: |
+          failed=0
+          for item in "Frontend build:$BUILD_OUTCOME" "Critical frontend audit:$AUDIT_OUTCOME"; do
+            name="${item%%:*}"; outcome="${item#*:}"
+            if [ "$outcome" != success ]; then echo "::error::$name failed (outcome: $outcome)"; failed=1; fi
+          done
+          exit "$failed"
+
+  summary:
+    name: Repository, dependencies and configuration
+    runs-on: ubuntu-latest
+    if: always()
+    needs:
+      - secrets
+      - config
+      - ansible
+      - shell
+      - source-security
+      - container-security
+      - go
+      - frontend
+    steps:
+      - name: Check all required jobs
+        env:
+          SECRETS: ${{ needs.secrets.result }}
+          CONFIG: ${{ needs.config.result }}
+          ANSIBLE: ${{ needs.ansible.result }}
+          SHELL: ${{ needs.shell.result }}
+          SOURCE_SECURITY: ${{ needs.source-security.result }}
+          CONTAINER_SECURITY: ${{ needs.container-security.result }}
+          GO: ${{ needs.go.result }}
+          FRONTEND: ${{ needs.frontend.result }}
         run: |
           set -u
           failed=0
-          check_outcome() {
-            name="$1"
-            outcome="$2"
-            if [ "$outcome" != "success" ]; then
-              echo "::error::$name did not pass (outcome: $outcome)"
-              failed=1
-            fi
-          }
-          check_outcome "Gitleaks" "$GITLEAKS_OUTCOME"
-          check_outcome "YAML validation" "$YAML_OUTCOME"
-          check_outcome "Ansible syntax" "$ANSIBLE_OUTCOME"
-          check_outcome "Docker Compose validation" "$COMPOSE_OUTCOME"
-          check_outcome "Prometheus alert-rule tests" "$PROMETHEUS_RULES_OUTCOME"
-          check_outcome "Grafana Alloy configuration validation" "$ALLOY_OUTCOME"
-          check_outcome "Shell and firewall syntax" "$SHELL_SYNTAX_OUTCOME"
-          check_outcome "Critical repository misconfiguration scan" "$TRIVY_MISCONFIG_OUTCOME"
-          check_outcome "Critical source dependency scan" "$TRIVY_SOURCE_VULNS_OUTCOME"
-          check_outcome "Container image scan" "$IMAGE_SCAN_OUTCOME"
-          check_outcome "Critical frontend dependency audit" "$FRONTEND_AUDIT_OUTCOME"
-          check_outcome "GUI installer frontend validation" "$FRONTEND_BUILD_OUTCOME"
+          for item in "Secrets:$SECRETS" "Configuration:$CONFIG" "Ansible:$ANSIBLE" "Shell:$SHELL" "Source security:$SOURCE_SECURITY" "Container security:$CONTAINER_SECURITY" "Go:$GO" "Frontend:$FRONTEND"; do
+            name="${item%%:*}"; result="${item#*:}"
+            if [ "$result" != success ]; then echo "::error::$name job did not pass (result: $result)"; failed=1; fi
+          done
           exit "$failed"
