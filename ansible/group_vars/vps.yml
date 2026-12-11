@@ -3,7 +3,6 @@ ansible_user: "{{ vps_user }}"
 deploy_user: "{{ vps_user }}"
 
 vpn_port: 443
-vpn_legacy_port: 51820
 
 root_ssh_password: "{{ vps_root_password | default('', true) }}"
 

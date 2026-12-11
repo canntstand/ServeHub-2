@@ -127,15 +127,12 @@
     - { name: "net.ipv4.ip_forward", value: "1" }
     - { name: "net.ipv4.conf.all.src_valid_mark", value: "1" }
 
-- name: "[VPN] Проверка UDP-портов AmneziaWG"
+- name: "[VPN] Проверка UDP-порта AmneziaWG"
   ansible.builtin.assert:
     that:
       - (vpn_port | default(443) | int) >= 1
       - (vpn_port | default(443) | int) <= 65535
-      - (vpn_legacy_port | default(0) | int) >= 0
-      - (vpn_legacy_port | default(0) | int) <= 65535
-      - (vpn_legacy_port | default(0) | int) == 0 or (vpn_legacy_port | default(0) | int) != (vpn_port | default(443) | int)
-    fail_msg: "vpn_port must be 1-65535; vpn_legacy_port must be 0-65535 and differ from vpn_port."
+    fail_msg: "vpn_port must be 1-65535."
 
 - name: "[Firewall] Удаление iptables-persistent, не сохраняем динамические цепочки Docker"
   ansible.builtin.apt:
@@ -158,7 +155,6 @@
       IP6T=/usr/sbin/ip6tables
       OUT_IFACE={{ ansible_facts['default_ipv4']['interface'] | quote }}
       VPN_PORT={{ vpn_port | default(443) | int }}
-      VPN_LEGACY_PORT={{ vpn_legacy_port | default(0) | int }}
 
       $IPT -C FORWARD -i wg0 -j ACCEPT 2>/dev/null || $IPT -A FORWARD -i wg0 -j ACCEPT
       $IPT -C FORWARD -o wg0 -j ACCEPT 2>/dev/null || $IPT -A FORWARD -o wg0 -j ACCEPT
@@ -179,9 +175,6 @@
       fi
       $IPT -A SERVEHUB_INPUT -p tcp --dport 22 -j ACCEPT
       $IPT -A SERVEHUB_INPUT -p udp --dport "$VPN_PORT" -j ACCEPT
-      if [[ "$VPN_LEGACY_PORT" -gt 0 && "$VPN_LEGACY_PORT" -ne "$VPN_PORT" ]]; then
-        $IPT -A SERVEHUB_INPUT -p udp --dport "$VPN_LEGACY_PORT" -j ACCEPT
-      fi
       $IPT -A SERVEHUB_INPUT -i wg0 -s 10.8.0.0/24 -p tcp --dport 53 -j ACCEPT
       $IPT -A SERVEHUB_INPUT -i wg0 -s 10.8.0.0/24 -p udp --dport 53 -j ACCEPT
       $IPT -A SERVEHUB_INPUT -j DROP
@@ -207,9 +200,6 @@
         fi
         $IP6T -A SERVEHUB_INPUT_V6 -p tcp --dport 22 -j ACCEPT
         $IP6T -A SERVEHUB_INPUT_V6 -p udp --dport "$VPN_PORT" -j ACCEPT
-        if [[ "$VPN_LEGACY_PORT" -gt 0 && "$VPN_LEGACY_PORT" -ne "$VPN_PORT" ]]; then
-          $IP6T -A SERVEHUB_INPUT_V6 -p udp --dport "$VPN_LEGACY_PORT" -j ACCEPT
-        fi
         $IP6T -A SERVEHUB_INPUT_V6 -j DROP
         while $IP6T -C INPUT -j SERVEHUB_INPUT_V6 2>/dev/null; do
           $IP6T -D INPUT -j SERVEHUB_INPUT_V6

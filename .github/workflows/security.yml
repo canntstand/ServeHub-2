@@ -185,11 +185,10 @@ jobs:
                       continue
                   replacements = {
                       "OUT_IFACE": '"eth0"',
-                      "VPN_PORT": "51820",
-                      "VPN_LEGACY_PORT": "51820",
+                      "VPN_PORT": "443",
                   }
                   content = re.sub(
-                      r"(?m)^([ \t]*)(OUT_IFACE|VPN_PORT|VPN_LEGACY_PORT)=(\{\{[^\n]*?\}\})[ \t]*$",
+                      r"(?m)^([ \t]*)(OUT_IFACE|VPN_PORT)=(\{\{[^\n]*?\}\})[ \t]*$",
                       lambda match: match.group(1) + match.group(2) + "=" + replacements[match.group(2)],
                       content,
                   )
@@ -381,7 +380,7 @@ jobs:
       - name: Set up pnpm
         uses: pnpm/action-setup@v6.1.1
         with:
-          version: 9.15.9
+          version: 10.26.0
       - name: Install frontend dependencies
         working-directory: gui-installer/frontend
         run: pnpm install --frozen-lockfile
