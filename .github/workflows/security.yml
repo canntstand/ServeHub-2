@@ -327,6 +327,11 @@ jobs:
         with:
           go-version-file: gui-installer/go.mod
           cache-dependency-path: gui-installer/go.sum
+      - name: Prepare embedded frontend directory
+        working-directory: gui-installer
+        run: |
+          mkdir -p frontend/dist
+          touch frontend/dist/.gitkeep
       - name: Test GUI installer Go package
         working-directory: gui-installer
         run: go test ./...
@@ -366,6 +371,8 @@ jobs:
         continue-on-error: true
         working-directory: gui-installer
         run: |
+          mkdir -p frontend/dist
+          touch frontend/dist/.gitkeep
           go install github.com/wailsapp/wails/v2/cmd/wails@v2.16.0
           "$(go env GOPATH)/bin/wails" generate module
           test -s frontend/wailsjs/go/main/App.js
