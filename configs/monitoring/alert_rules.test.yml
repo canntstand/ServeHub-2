@@ -115,7 +115,7 @@ tests:
               severity: critical
             exp_annotations:
               summary: "Локальный сервер Workload недоступен"
-              description: "Node Exporter на 10.8.0.2:9100 не отвечает более 5 минут. Проверки через локальный Nginx подавлены до восстановления узла."
+              description: "Node Exporter Workload на 10.8.0.2:9100 не отвечает более 5 минут. Проверки, зависящие от Workload, подавлены."
       - eval_time: 15m
         alertname: WorkloadNginxDown
         exp_alerts: []
@@ -173,7 +173,7 @@ tests:
         exp_alerts:
           - exp_labels:
               check_name: "Grafana"
-              dependency: "workload"
+              dependency: "workload+edge"
               instance: "https://grafana.example.com/api/health"
               job: "blackbox-http"
               severity: critical
@@ -203,7 +203,7 @@ tests:
               severity: critical
             exp_annotations:
               summary: "Локальный сервер Workload недоступен"
-              description: "Node Exporter на 10.8.0.2:9100 не отвечает более 5 минут. Проверки через локальный Nginx подавлены до восстановления узла."
+              description: "Node Exporter Workload на 10.8.0.2:9100 не отвечает более 5 минут. Проверки, зависящие от Workload, подавлены."
       - eval_time: 15m
         alertname: ProbeFailed
         exp_alerts:
