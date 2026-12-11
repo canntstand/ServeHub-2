@@ -282,14 +282,11 @@ jobs:
             exit 1
           fi
           non_blocking_critical_images=(
-            # Temporary exceptions for current stable upstream tags. Remove each
-            # entry after adopting an upstream image release with the fixes.
             "actualbudget/actual-server:26.12.0"
             "advplyr/audiobookshelf:2.38.0"
             "nginx:1.30.9"
             "nousresearch/hermes-agent:v0.23.6"
             "nextcloud:34-apache"
-            # Keep PostgreSQL on 18.x; major-version migration to 19.x is out of scope.
             "postgres:18.7"
             "vaultwarden/server:1.37.5"
           )

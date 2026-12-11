@@ -646,8 +646,6 @@ func (a *App) GetProjectVersions() ProjectVersionsResult {
 		result.Message = "Не удалось загрузить опубликованные теги: " + err.Error()
 		return result
 	}
-	// Ветка dev необязательна: её отсутствие не должно блокировать
-	// загрузку опубликованных тегов и стабильного релиза.
 	var branch githubBranch
 	if err := githubJSON("/branches/dev", &branch); err == nil {
 		devSHA := strings.ToLower(strings.TrimSpace(branch.Commit.SHA))

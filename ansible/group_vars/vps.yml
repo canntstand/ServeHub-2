@@ -2,10 +2,7 @@ ansible_host: "{{ vps_public_ip }}"
 ansible_user: "{{ vps_user }}"
 deploy_user: "{{ vps_user }}"
 
-# Public AmneziaWG UDP port used for new installations.
 vpn_port: 443
-# Temporary compatibility for installations whose persistent wg-easy config still uses 51820.
-# Set to 0 after migrating the server interface and all client profiles to vpn_port.
 vpn_legacy_port: 51820
 
 root_ssh_password: "{{ vps_root_password | default('', true) }}"

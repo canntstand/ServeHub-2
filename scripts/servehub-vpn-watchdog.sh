@@ -9,7 +9,6 @@ VPN_CONTAINER="amnezia-client"
 FAIL_THRESHOLD=5
 RESTART_COOLDOWN=300
 
-# Skip the planned Edge backup downtime (Workload local time).
 MAINTENANCE_START="02:45"
 MAINTENANCE_END="05:00"
 
@@ -29,7 +28,6 @@ flock -n 9 || exit 0
 vpn_probe() {
     [[ -d "/sys/class/net/${VPN_INTERFACE}" ]] || return 1
 
-    # Primary check: request the existing Edge Node Exporter through awg0.
     if curl \
         --silent \
         --fail \
@@ -41,7 +39,6 @@ vpn_probe() {
         return 0
     fi
 
-    # Fallback: ICMP connectivity to the Edge VPN address.
     if command -v ping >/dev/null 2>&1 &&
        ping -I "$VPN_INTERFACE" -c 1 -W 2 \
            "$VPN_GATEWAY" >/dev/null 2>&1; then
@@ -51,7 +48,6 @@ vpn_probe() {
     return 1
 }
 
-# Do not treat the planned Edge backup downtime as a VPN failure.
 CURRENT_TIME="$(date +%H:%M)"
 if [[ "$CURRENT_TIME" > "$MAINTENANCE_START" || "$CURRENT_TIME" == "$MAINTENANCE_START" ]] &&
    [[ "$CURRENT_TIME" < "$MAINTENANCE_END" ]]; then
@@ -59,7 +55,6 @@ if [[ "$CURRENT_TIME" > "$MAINTENANCE_START" || "$CURRENT_TIME" == "$MAINTENANCE
     exit 0
 fi
 
-# A healthy connection resets the consecutive-failure counter.
 if vpn_probe; then
     PREVIOUS_FAILURES=0
     if [[ -r "$FAIL_FILE" ]]; then
@@ -75,7 +70,6 @@ if vpn_probe; then
     exit 0
 fi
 
-# Count consecutive failed checks.
 FAILURES=0
 if [[ -r "$FAIL_FILE" ]]; then
     read -r FAILURES < "$FAIL_FILE" || true
@@ -90,7 +84,6 @@ if (( FAILURES < FAIL_THRESHOLD )); then
     exit 0
 fi
 
-# Prevent repeated restarts when the tunnel cannot be restored.
 NOW="$(date +%s)"
 LAST_RESTART=0
 if [[ -r "$LAST_RESTART_FILE" ]]; then
@@ -108,7 +101,6 @@ if ! docker inspect "$VPN_CONTAINER" >/dev/null 2>&1; then
     exit 1
 fi
 
-# Capture diagnostic state before restarting the client.
 log "VPN interface state:"
 ip -s link show dev "$VPN_INTERFACE" || true
 ip route get "$VPN_GATEWAY" || true
@@ -126,7 +118,6 @@ fi
 
 log "Container restarted. Waiting for VPN recovery..."
 
-# Wait up to 60 seconds for the tunnel to become reachable again.
 for ((attempt=1; attempt<=12; attempt++)); do
     sleep 5
     if vpn_probe; then
