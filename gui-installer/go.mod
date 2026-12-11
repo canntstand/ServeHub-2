@@ -6,7 +6,7 @@ toolchain go1.27.5
 
 require (
 	github.com/aymanbagabas/go-pty v0.2.3
-	github.com/wailsapp/wails/v2 v2.17.2
+	github.com/wailsapp/wails/v2 v2.17.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
