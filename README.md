@@ -15,7 +15,7 @@
 
 ## Возможности
 
-- **Приложения:** Nextcloud, Vaultwarden, Gitea, Navidrome, Audiobookshelf, Homebox, Actual Budget.
+- **Приложения:** Nextcloud, Vaultwarden, Gitea, Navidrome, Audiobookshelf, Homebox.
 - **Сеть и безопасность:** AmneziaWG/wg-easy, AdGuard Home, Nginx, Certbot с DNS-01 через Webnames, SSH-ключи, Fail2ban.
 - **Мониторинг:** Prometheus, Grafana, exporters, Blackbox Exporter, Loki, Grafana Alloy, Alertmanager с Telegram-уведомлениями.
 - **Резервное копирование:** Borg/Borgmatic и зеркалирование зашифрованных репозиториев в S3-совместимое хранилище.

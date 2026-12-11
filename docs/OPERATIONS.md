@@ -52,7 +52,7 @@ sudo systemctl start servehub-vpn-watchdog.service
 
 Проверяйте метрики `servehub_borgmatic_backup_last_run_success`, `servehub_offsite_backup_last_run_success`, `servehub_backup_pipeline_last_run_success` и `servehub_offsite_backup_last_success_timestamp_seconds`. Детали и восстановление — [BACKUPS.md](BACKUPS.md). S3-префиксы являются зеркалами, а не независимыми точками восстановления; периодически выполняйте фактическое тестовое восстановление.
 
-## Hermes и Actual Budget
+## Hermes
 
-Hermes доступен через HTTPS/VPN по `https://hermes.<домен>/`; его постоянная рабочая папка `apps-data/hermes-workspace/` смонтирована агенту как `/workspace`. Считайте все файлы этой папки доступными агенту. Actual Budget использует `apps-data/actual-budget/`; пароль E2E-шифрования бюджета следует хранить отдельно.
+Hermes доступен через HTTPS/VPN по `https://hermes.<домен>/`; его постоянная рабочая папка `apps-data/hermes-workspace/` смонтирована агенту как `/workspace`. Считайте все файлы этой папки доступными агенту.
 

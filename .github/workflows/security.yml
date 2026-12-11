@@ -281,7 +281,6 @@ jobs:
             exit 1
           fi
           non_blocking_critical_images=(
-            "actualbudget/actual-server:26.12.0"
             "advplyr/audiobookshelf:2.38.0"
             "nginx:1.30.9"
             "nousresearch/hermes-agent:v0.23.6"

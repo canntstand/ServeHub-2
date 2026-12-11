@@ -21,7 +21,6 @@ Nginx на Workload — входная точка к веб-приложения
 | Navidrome | Музыка | `apps-data/navidrome/data/`, `PersonalData/Music/` |
 | Audiobookshelf | Аудиокниги | `apps-data/audiobookshelf/`, `PersonalData/` |
 | Homebox | Учёт имущества | `apps-data/homebox/`, PostgreSQL |
-| Actual Budget | Бюджет | `apps-data/actual-budget/` |
 
 PostgreSQL хранится в отдельных каталогах `apps-data/postgres/`. Не удаляйте каталоги данных при обновлении Compose.
 
