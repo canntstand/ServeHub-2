@@ -13,6 +13,7 @@ import (
     "path/filepath"
     "strings"
     "testing"
+    "time"
 )
 
 func setProjectTestAPI(t *testing.T, handler http.Handler) *httptest.Server {
@@ -230,4 +231,64 @@ func TestInstallProjectVersionRejectsPartialInstallWithoutChangingIt(t *testing.
     if result.Success || !strings.Contains(result.Message, "неполная установка") { t.Fatalf("expected partial install rejection, got %#v", result) }
     after, err := os.ReadFile(metadataPath)
     if err != nil || !bytes.Equal(after, original) { t.Fatalf("partial installation modified: content=%q err=%v", after, err) }
+}
+
+
+func TestInstallProjectVersionCancellationDuringDownloadKeepsExistingInstallation(t *testing.T) {
+    newSHA := strings.Repeat("f", 40)
+    archiveStarted := make(chan struct{})
+    server := setProjectTestAPI(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        switch r.URL.Path {
+        case "/branches/dev":
+            _ = json.NewEncoder(w).Encode(map[string]any{"commit": map[string]string{"sha": newSHA}})
+        case "/archive/" + newSHA:
+            close(archiveStarted)
+            <-r.Context().Done()
+        default:
+            http.NotFound(w, r)
+        }
+    }))
+    defer server.Close()
+    setProjectTestArchiveURL(t, server)
+
+    parent := t.TempDir()
+    target := filepath.Join(parent, "ServeHub-2")
+    setupVerifiedProjectForUpdate(t, target)
+
+    ctx, cancel := context.WithCancel(context.Background())
+    defer cancel()
+    resultChannel := make(chan CheckResult, 1)
+    go func() {
+        resultChannel <- installProjectVersion(ctx, target, "update", "dev", "dev", newSHA, true, false)
+    }()
+
+    select {
+    case <-archiveStarted:
+    case <-time.After(5 * time.Second):
+        cancel()
+        t.Fatal("archive download did not start")
+    }
+    cancel()
+
+    result := <-resultChannel
+    if result.Success {
+        t.Fatal("cancelled update unexpectedly succeeded")
+    }
+    oldCode, err := os.ReadFile(filepath.Join(target, "docker-compose.local.yaml"))
+    if err != nil || string(oldCode) != "old project version\n" {
+        t.Fatalf("cancellation changed the existing project: content=%q err=%v", oldCode, err)
+    }
+    oldSecrets, err := os.ReadFile(filepath.Join(target, "ansible", "vars", "secrets.yml"))
+    if err != nil || string(oldSecrets) != "server_name: preserved.example.test\n" {
+        t.Fatalf("cancellation changed existing secrets: content=%q err=%v", oldSecrets, err)
+    }
+    entries, err := os.ReadDir(parent)
+    if err != nil {
+        t.Fatal(err)
+    }
+    for _, entry := range entries {
+        if strings.HasPrefix(entry.Name(), ".servehub-backup-") {
+            t.Fatalf("cancelled update created a backup despite never switching versions: %s", entry.Name())
+        }
+    }
 }

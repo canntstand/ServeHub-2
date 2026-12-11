@@ -25,7 +25,7 @@ import (
 
 const (
 	projectInstallDirName = "ServeHub-2-dev"
-		maxProjectArchiveSize = int64(256 << 20)
+	maxProjectArchiveSize = int64(256 << 20)
 	maxExpandedProjectSize = uint64(512 << 20)
 	maxProjectArchiveFiles = 50000
 	maxProjectIntegrityManifestSize = 16 << 20
