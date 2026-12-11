@@ -265,9 +265,18 @@ jobs:
           {
             grep -hE '^[[:space:]]+image:[[:space:]]*[^[:space:]]+' docker-compose.local.yaml docker-compose.remote.yaml |
               sed -E 's/^[[:space:]]*image:[[:space:]]*//' || true
-            printf '%s\\n' 'servehub-ci/amnezia-client:scan' 'servehub-ci/certbot:scan' 'servehub-ci/ansible:scan'
+            printf '%s\n' 'servehub-ci/amnezia-client:scan' 'servehub-ci/certbot:scan' 'servehub-ci/ansible:scan'
           } | sort -u > /tmp/servehub-images.txt
           mapfile -t images < /tmp/servehub-images.txt
+          for custom_image in \
+            'servehub-ci/amnezia-client:scan' \
+            'servehub-ci/certbot:scan' \
+            'servehub-ci/ansible:scan'; do
+            if ! grep -Fxq -- "$custom_image" /tmp/servehub-images.txt; then
+              echo "::error::Custom image was not added as a separate scan target: $custom_image"
+              exit 1
+            fi
+          done
           if [ "${#images[@]}" -eq 0 ]; then
             echo "::error::No container images were found in the Compose files or Dockerfiles."
             exit 1
@@ -288,7 +297,7 @@ jobs:
           critical_failed=$build_failed
           for image in "${images[@]}"; do
             echo "::group::Trivy image scan: $image"
-            if printf '%s\\n' "${non_blocking_critical_images[@]}" | grep -Fxq -- "$image"; then
+            if printf '%s\n' "${non_blocking_critical_images[@]}" | grep -Fxq -- "$image"; then
               echo "::warning::CRITICAL vulnerability findings are non-blocking for this explicitly allowlisted image tag: $image"
               trivy image --no-progress --scanners vuln --severity CRITICAL --exit-code 0 "$image" || true
             else
@@ -309,7 +318,7 @@ jobs:
           test "$OUTCOME" = success || { echo "::error::Container image build/scan failed (outcome: $OUTCOME)"; exit 1; }
 
   go:
-    name: Go tests and vulnerability report
+    name: Go tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -318,17 +327,24 @@ jobs:
         with:
           go-version-file: gui-installer/go.mod
           cache-dependency-path: gui-installer/go.sum
-      - name: Generate Wails frontend bindings
-        working-directory: gui-installer
-        run: |
-          mkdir -p frontend/dist
-          touch frontend/dist/.gitkeep
-          go install github.com/wailsapp/wails/v2/cmd/wails@v2.13.0
-          "$(go env GOPATH)/bin/wails" generate module
       - name: Test GUI installer Go package
         working-directory: gui-installer
         run: go test ./...
+
+  go-vulncheck:
+    name: Go vulnerability report
+    runs-on: ubuntu-latest
+    outputs:
+      scan_outcome: ${{ steps.govulncheck.outcome }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: gui-installer/go.mod
+          cache-dependency-path: gui-installer/go.sum
       - name: Report Go module vulnerabilities (non-blocking)
+        id: govulncheck
         continue-on-error: true
         working-directory: gui-installer
         run: |
@@ -340,6 +356,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: gui-installer/go.mod
+          cache-dependency-path: gui-installer/go.sum
+      - name: Generate Wails frontend bindings
+        id: wails_bindings_validation
+        continue-on-error: true
+        working-directory: gui-installer
+        run: |
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.16.0
+          "$(go env GOPATH)/bin/wails" generate module
+          test -s frontend/wailsjs/go/main/App.js
+          test -s frontend/wailsjs/runtime/runtime.js
       - name: Set up Node.js
         uses: actions/setup-node@v7.1.0
         with:
@@ -371,11 +401,12 @@ jobs:
       - name: Enforce frontend checks
         if: always()
         env:
+          BINDINGS_OUTCOME: ${{ steps.wails_bindings_validation.outcome }}
           BUILD_OUTCOME: ${{ steps.frontend_build_validation.outcome }}
           AUDIT_OUTCOME: ${{ steps.frontend_critical_audit.outcome }}
         run: |
           failed=0
-          for item in "Frontend build:$BUILD_OUTCOME" "Critical frontend audit:$AUDIT_OUTCOME"; do
+          for item in "Wails bindings:$BINDINGS_OUTCOME" "Frontend build:$BUILD_OUTCOME" "Critical frontend audit:$AUDIT_OUTCOME"; do
             name="${item%%:*}"; outcome="${item#*:}"
             if [ "$outcome" != success ]; then echo "::error::$name failed (outcome: $outcome)"; failed=1; fi
           done
@@ -393,6 +424,7 @@ jobs:
       - source-security
       - container-security
       - go
+      - go-vulncheck
       - frontend
     steps:
       - name: Check all required jobs
@@ -402,14 +434,19 @@ jobs:
           ANSIBLE: ${{ needs.ansible.result }}
           SHELL: ${{ needs.shell.result }}
           SOURCE_SECURITY: ${{ needs['source-security'].result }}
-          CONTAINER_SECURITY: ${{ needs.container-security.result }}
+          CONTAINER_SECURITY: ${{ needs['container-security'].result }}
           GO: ${{ needs.go.result }}
+          GO_VULNCHECK_JOB: ${{ needs['go-vulncheck'].result }}
+          GO_VULNCHECK_SCAN: ${{ needs['go-vulncheck'].outputs.scan_outcome }}
           FRONTEND: ${{ needs.frontend.result }}
         run: |
           set -u
           failed=0
-          for item in "Secrets:$SECRETS" "Configuration:$CONFIG" "Ansible:$ANSIBLE" "Shell:$SHELL" "Source security:$SOURCE_SECURITY" "Container security:$CONTAINER_SECURITY" "Go:$GO" "Frontend:$FRONTEND"; do
+          for item in "Secrets:$SECRETS" "Configuration:$CONFIG" "Ansible:$ANSIBLE" "Shell:$SHELL" "Source security:$SOURCE_SECURITY" "Container security:$CONTAINER_SECURITY" "Go:$GO" "Go vulnerability setup:$GO_VULNCHECK_JOB" "Frontend:$FRONTEND"; do
             name="${item%%:*}"; result="${item#*:}"
             if [ "$result" != success ]; then echo "::error::$name job did not pass (result: $result)"; failed=1; fi
           done
+          if [ "$GO_VULNCHECK_SCAN" != success ]; then
+            echo "::warning::Go vulnerability scan reported findings or failed (step outcome: $GO_VULNCHECK_SCAN)."
+          fi
           exit "$failed"
