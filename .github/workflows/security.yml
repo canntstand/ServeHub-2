@@ -82,6 +82,23 @@ jobs:
             -v "$GITHUB_WORKSPACE/configs/monitoring:/etc/prometheus:ro" \
             prom/prometheus:v3.16.0 \
             test rules /etc/prometheus/alert_rules.test.yml
+      - name: Validate Alertmanager configuration
+        id: alertmanager_validation
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          config = Path("ansible/templates/alertmanager.yml.j2").read_text(encoding="utf-8")
+          config = config.replace("{{ telegram_token }}", "test-token")
+          config = config.replace("{{ telegram_chat_id | int }}", "123")
+          config = config.replace("{% raw %}", "").replace("{% endraw %}", "")
+          Path("/tmp/alertmanager.yml").write_text(config, encoding="utf-8")
+          PY
+          docker run --rm --entrypoint amtool \
+            -v "/tmp/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro" \
+            prom/alertmanager:v0.35.1 \
+            check-config /etc/alertmanager/alertmanager.yml
       - name: Enforce configuration checks
         if: always()
         env:
@@ -89,10 +106,11 @@ jobs:
           COMPOSE_OUTCOME: ${{ steps.compose_validation.outcome }}
           ALLOY_OUTCOME: ${{ steps.alloy_validation.outcome }}
           PROMETHEUS_OUTCOME: ${{ steps.prometheus_rules_validation.outcome }}
+          ALERTMANAGER_OUTCOME: ${{ steps.alertmanager_validation.outcome }}
         run: |
           set -u
           failed=0
-          for item in "YAML:$YAML_OUTCOME" "Docker Compose:$COMPOSE_OUTCOME" "Grafana Alloy:$ALLOY_OUTCOME" "Prometheus rules:$PROMETHEUS_OUTCOME"; do
+          for item in "YAML:$YAML_OUTCOME" "Docker Compose:$COMPOSE_OUTCOME" "Grafana Alloy:$ALLOY_OUTCOME" "Prometheus rules:$PROMETHEUS_OUTCOME" "Alertmanager:$ALERTMANAGER_OUTCOME"; do
             name="${item%%:*}"; outcome="${item#*:}"
             if [ "$outcome" != success ]; then echo "::error::$name failed (outcome: $outcome)"; failed=1; fi
           done
@@ -161,6 +179,11 @@ jobs:
               "PIPELINE_SUCCESS=0",
               "servehub_backup_pipeline_last_run_success $PIPELINE_SUCCESS",
               '-v pipeline="$PIPELINE_SUCCESS"',
+              'OFFSITE_STATUS="$(previous_metric servehub_offsite_backup_last_run_success)"',
+              'OFFSITE_ATTEMPTED=0',
+              'LAST_OFFSITE_ATTEMPT="$(date +%s)"',
+              'if (( OFFSITE_ATTEMPTED && OFFSITE_STATUS == 1 )); then',
+              'servehub_offsite_backup_last_attempt_timestamp_seconds $LAST_OFFSITE_ATTEMPT',
               'exit "$PIPELINE_STATUS"',
           )
           missing_contract = [item for item in backup_contract if item not in backup_script]

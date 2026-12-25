@@ -39,10 +39,12 @@ previous_metric() {
 
 LAST_BORG_SUCCESS="$(previous_metric servehub_borgmatic_backup_last_success_timestamp_seconds)"
 LAST_OFFSITE_SUCCESS="$(previous_metric servehub_offsite_backup_last_success_timestamp_seconds)"
+LAST_OFFSITE_ATTEMPT="$(previous_metric servehub_offsite_backup_last_attempt_timestamp_seconds)"
 LAST_PIPELINE_SUCCESS="$(previous_metric servehub_backup_pipeline_last_success_timestamp_seconds)"
 LAST_RUN_TIMESTAMP=0
 BORG_STATUS=1
-OFFSITE_STATUS=0
+OFFSITE_STATUS="$(previous_metric servehub_offsite_backup_last_run_success)"
+OFFSITE_ATTEMPTED=0
 STACK_RESTORE_STATUS=1
 PIPELINE_STATUS=1
 PIPELINE_SUCCESS=0
@@ -255,6 +257,11 @@ else
         fi
 
         if (( BORG_STATUS == 0 )); then
+            # A local backup failure must not be reported as a new S3 sync failure.
+            # Update off-site status and attempt time only when this stage is reached.
+            OFFSITE_ATTEMPTED=1
+            OFFSITE_STATUS=0
+            LAST_OFFSITE_ATTEMPT="$(date +%s)"
             if offsite_destination_is_safe; then
                 if /usr/bin/rclone --config "$RCLONE_CONFIG" sync \
                     --fast-list --transfers 4 --checkers 8 --stats 30s --log-level INFO \
@@ -282,7 +289,7 @@ LAST_RUN_TIMESTAMP="$(date +%s)"
 if (( BORG_STATUS == 0 )); then
     LAST_BORG_SUCCESS="$LAST_RUN_TIMESTAMP"
 fi
-if (( OFFSITE_STATUS == 1 )); then
+if (( OFFSITE_ATTEMPTED && OFFSITE_STATUS == 1 )); then
     LAST_OFFSITE_SUCCESS="$LAST_RUN_TIMESTAMP"
 fi
 if (( BORG_STATUS == 0 && OFFSITE_STATUS == 1 && STACK_RESTORE_STATUS == 1 )); then
@@ -312,9 +319,9 @@ servehub_borgmatic_backup_last_success_timestamp_seconds $LAST_BORG_SUCCESS
 # HELP servehub_offsite_backup_last_run_success Whether the most recent rclone synchronization and size verification succeeded.
 # TYPE servehub_offsite_backup_last_run_success gauge
 servehub_offsite_backup_last_run_success $OFFSITE_STATUS
-# HELP servehub_offsite_backup_last_run_timestamp_seconds Unix timestamp of the most recent off-site synchronization attempt.
-# TYPE servehub_offsite_backup_last_run_timestamp_seconds gauge
-servehub_offsite_backup_last_run_timestamp_seconds $LAST_RUN_TIMESTAMP
+# HELP servehub_offsite_backup_last_attempt_timestamp_seconds Unix timestamp of the most recent actual off-site synchronization attempt.
+# TYPE servehub_offsite_backup_last_attempt_timestamp_seconds gauge
+servehub_offsite_backup_last_attempt_timestamp_seconds $LAST_OFFSITE_ATTEMPT
 # HELP servehub_offsite_backup_last_success_timestamp_seconds Unix timestamp of the most recent successful off-site synchronization and verification.
 # TYPE servehub_offsite_backup_last_success_timestamp_seconds gauge
 servehub_offsite_backup_last_success_timestamp_seconds $LAST_OFFSITE_SUCCESS

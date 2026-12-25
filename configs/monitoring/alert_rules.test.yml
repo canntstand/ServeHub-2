@@ -319,24 +319,131 @@ tests:
               summary: "TLS-сертификат скоро истекает"
               description: "На https://grafana.example.com/ до окончания срока TLS-сертификата менее 30 дней."
 
-  - name: failed S3 synchronization raises OffsiteBackupFailed
+  - name: failed S3 synchronization raises OffsiteBackupProblem
     interval: 1m
     input_series:
       - series: 'servehub_offsite_backup_last_run_success{instance="10.8.0.2:9100",server="workload"}'
         values: '0+0x10'
+      - series: 'servehub_offsite_backup_last_attempt_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '1000+0x10'
+      - series: 'servehub_offsite_backup_last_success_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '1000+0x10'
+      - series: 'servehub_borgmatic_backup_last_success_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '1000+0x10'
       - series: 'up{job="node-exporter-local",instance="10.8.0.2:9100",server="workload"}'
         values: '1+0x10'
     alert_rule_test:
       - eval_time: 10m
-        alertname: OffsiteBackupFailed
+        alertname: OffsiteBackupProblem
         exp_alerts:
           - exp_labels:
               instance: "10.8.0.2:9100"
               server: "workload"
               severity: critical
             exp_annotations:
-              summary: "Не удалось синхронизировать бэкап в S3"
-              description: "Последняя синхронизация off-site-копии или проверка размеров объектов завершилась ошибкой на 10.8.0.2:9100."
+              summary: "Проблема с резервной копией S3"
+              description: "Последняя попытка синхронизации S3 завершилась ошибкой либо проверенная копия отстаёт от последней успешной локальной копии более чем на 30 часов на 10.8.0.2:9100."
+
+  - name: stale S3 copy after a newer local backup raises OffsiteBackupProblem
+    start_timestamp: "2026-10-25T00:00:00Z"
+    interval: 1m
+    input_series:
+      - series: 'servehub_offsite_backup_last_run_success{instance="10.8.0.2:9100",server="workload"}'
+        values: '1+0x20'
+      - series: 'servehub_offsite_backup_last_attempt_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '1792882800+0x20'
+      - series: 'servehub_offsite_backup_last_success_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '1792778400+0x20'
+      - series: 'servehub_borgmatic_backup_last_success_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '1792882800+0x20'
+      - series: 'up{job="node-exporter-local",instance="10.8.0.2:9100",server="workload"}'
+        values: '1+0x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: OffsiteBackupProblem
+        exp_alerts:
+          - exp_labels:
+              instance: "10.8.0.2:9100"
+              server: "workload"
+              severity: critical
+            exp_annotations:
+              summary: "Проблема с резервной копией S3"
+              description: "Последняя попытка синхронизации S3 завершилась ошибкой либо проверенная копия отстаёт от последней успешной локальной копии более чем на 30 часов на 10.8.0.2:9100."
+
+  - name: failed S3 attempt and stale copy produce one OffsiteBackupProblem
+    start_timestamp: "2026-10-25T00:00:00Z"
+    interval: 1m
+    input_series:
+      - series: 'servehub_offsite_backup_last_run_success{instance="10.8.0.2:9100",server="workload"}'
+        values: '0+0x20'
+      - series: 'servehub_offsite_backup_last_attempt_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '1792882800+0x20'
+      - series: 'servehub_offsite_backup_last_success_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '1792778400+0x20'
+      - series: 'servehub_borgmatic_backup_last_success_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '1792882800+0x20'
+      - series: 'up{job="node-exporter-local",instance="10.8.0.2:9100",server="workload"}'
+        values: '1+0x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: OffsiteBackupProblem
+        exp_alerts:
+          - exp_labels:
+              instance: "10.8.0.2:9100"
+              server: "workload"
+              severity: critical
+            exp_annotations:
+              summary: "Проблема с резервной копией S3"
+              description: "Последняя попытка синхронизации S3 завершилась ошибкой либо проверенная копия отстаёт от последней успешной локальной копии более чем на 30 часов на 10.8.0.2:9100."
+
+  - name: no off-site attempt does not create a false S3 failure
+    interval: 1m
+    input_series:
+      - series: 'servehub_offsite_backup_last_run_success{instance="10.8.0.2:9100",server="workload"}'
+        values: '0+0x10'
+      - series: 'servehub_offsite_backup_last_attempt_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '0+0x10'
+      - series: 'servehub_offsite_backup_last_success_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '1000+0x10'
+      - series: 'servehub_borgmatic_backup_last_success_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '1000+0x10'
+      - series: 'up{job="node-exporter-local",instance="10.8.0.2:9100",server="workload"}'
+        values: '1+0x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: OffsiteBackupProblem
+        exp_alerts: []
+
+  - name: pipeline stale without a newer local backup uses the general fallback alert
+    start_timestamp: "2026-10-25T00:00:00Z"
+    interval: 1m
+    input_series:
+      - series: 'servehub_backup_pipeline_last_success_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '1792778400+0x20'
+      - series: 'servehub_borgmatic_backup_last_success_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '1792778400+0x20'
+      - series: 'servehub_offsite_backup_last_success_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '1792778400+0x20'
+      - series: 'servehub_offsite_backup_last_run_success{instance="10.8.0.2:9100",server="workload"}'
+        values: '1+0x20'
+      - series: 'servehub_offsite_backup_last_attempt_timestamp_seconds{instance="10.8.0.2:9100",server="workload"}'
+        values: '1792778400+0x20'
+      - series: 'up{job="node-exporter-local",instance="10.8.0.2:9100",server="workload"}'
+        values: '1+0x20'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: OffsiteBackupProblem
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: BackupPipelineTooOld
+        exp_alerts:
+          - exp_labels:
+              instance: "10.8.0.2:9100"
+              server: "workload"
+              severity: critical
+            exp_annotations:
+              summary: "Полный цикл резервного копирования давно не завершался успешно"
+              description: "Локальная копия, выгрузка в S3 и восстановление сервисов не завершались успешно вместе более 30 часов на 10.8.0.2:9100."
 
   - name: failed Compose service restoration raises BackupStackRestoreFailed
     interval: 1m
