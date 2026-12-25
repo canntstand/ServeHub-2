@@ -5,7 +5,7 @@
 ![Last commit](https://img.shields.io/github/last-commit/canntstand/ServeHub-2)
 ![Stars](https://img.shields.io/github/stars/canntstand/ServeHub-2?style=social)
 
-[Русская версия](README.md) · [Release notes 3.0.0](RELEASE_NOTES_3.0.0-ENG.md)
+[Русская версия](README.md) · [Release notes 3.1.1](RELEASE_NOTES_3.1.1-ENG.md)
 
 # ServeHub-2
 
@@ -57,7 +57,7 @@ An official or automated migration from older ServeHub-2 versions to the 3.0 gen
 
 See the [ServeHub-2 documentation index](docs/README.md) for detailed guides. The operational guides in `docs/` are currently available in Russian. When installing a release, use documentation from the matching release tag; `dev` may contain unreleased changes.
 
-See also the [ServeHub-2 3.0.0 release notes](RELEASE_NOTES_3.0.0-ENG.md).
+See also the [ServeHub-2 3.1.1 release notes](RELEASE_NOTES_3.1.1-ENG.md).
 
 ## Testing
 
