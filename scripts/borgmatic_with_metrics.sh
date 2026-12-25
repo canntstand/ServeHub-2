@@ -3,6 +3,7 @@ set -uo pipefail
 
 METRICS_DIR="${SERVEHUB_BORGMATIC_METRICS_DIR:-/var/lib/node_exporter/textfile_collector}"
 METRICS_FILE="${METRICS_DIR%/}/borgmatic.prom"
+BACKUP_IN_PROGRESS_METRIC_FILE="${METRICS_DIR%/}/backup_in_progress.prom"
 BORGMATIC_CONFIG="${SERVEHUB_BORGMATIC_CONFIG:-/etc/borgmatic/config.yaml}"
 BORG_REPOSITORY="${SERVEHUB_BORG_REPOSITORY:-}"
 RCLONE_CONFIG="${SERVEHUB_RCLONE_CONFIG:-/etc/servehub/rclone.conf}"
@@ -37,16 +38,73 @@ previous_metric() {
     fi
 }
 
+write_backup_in_progress_metric() {
+    local value="$1"
+    local timestamp=0
+    local temporary_file
+
+    if [[ "$value" != "0" && "$value" != "1" ]]; then
+        echo "[ERROR] Invalid backup-in-progress metric value: $value" >&2
+        return 64
+    fi
+
+    if (( value == 1 )); then
+        timestamp="$(date +%s)"
+    fi
+
+    if ! temporary_file="$(mktemp "${BACKUP_IN_PROGRESS_METRIC_FILE}.tmp.XXXXXX")"; then
+        echo "[ERROR] Cannot create temporary backup state metrics file." >&2
+        return 1
+    fi
+
+    if ! cat > "$temporary_file" <<EOF
+# HELP servehub_backup_in_progress Whether Compose services are intentionally stopped for a backup.
+# TYPE servehub_backup_in_progress gauge
+servehub_backup_in_progress $value
+# HELP servehub_backup_in_progress_since_timestamp_seconds Unix timestamp when the current backup maintenance window began.
+# TYPE servehub_backup_in_progress_since_timestamp_seconds gauge
+servehub_backup_in_progress_since_timestamp_seconds $timestamp
+EOF
+    then
+        rm -f "$temporary_file"
+        echo "[ERROR] Cannot write backup state metrics." >&2
+        return 1
+    fi
+
+    if ! chmod 0644 "$temporary_file" || ! mv -f "$temporary_file" "$BACKUP_IN_PROGRESS_METRIC_FILE"; then
+        rm -f "$temporary_file"
+        echo "[ERROR] Cannot publish backup state metrics." >&2
+        return 1
+    fi
+}
+
+clear_backup_in_progress() {
+    if (( BACKUP_IN_PROGRESS == 0 )); then
+        return 0
+    fi
+
+    if ! write_backup_in_progress_metric 0; then
+        if ! rm -f "$BACKUP_IN_PROGRESS_METRIC_FILE"; then
+            return 1
+        fi
+    fi
+
+    BACKUP_IN_PROGRESS=0
+}
+
 LAST_BORG_SUCCESS="$(previous_metric servehub_borgmatic_backup_last_success_timestamp_seconds)"
 LAST_OFFSITE_SUCCESS="$(previous_metric servehub_offsite_backup_last_success_timestamp_seconds)"
+LAST_OFFSITE_ATTEMPT="$(previous_metric servehub_offsite_backup_last_attempt_timestamp_seconds)"
 LAST_PIPELINE_SUCCESS="$(previous_metric servehub_backup_pipeline_last_success_timestamp_seconds)"
 LAST_RUN_TIMESTAMP=0
 BORG_STATUS=1
-OFFSITE_STATUS=0
+OFFSITE_STATUS="$(previous_metric servehub_offsite_backup_last_run_success)"
+OFFSITE_ATTEMPTED=0
 STACK_RESTORE_STATUS=1
 PIPELINE_STATUS=1
 PIPELINE_SUCCESS=0
 STACK_START_NEEDED=0
+BACKUP_IN_PROGRESS=0
 METRICS_PUBLISHED=0
 RUNNING_SERVICES=()
 STOP_SERVICES=()
@@ -96,6 +154,13 @@ on_exit() {
         restore_services >/dev/null 2>&1 || true
     fi
 
+    if (( BACKUP_IN_PROGRESS )); then
+        if ! clear_backup_in_progress; then
+            echo "[ERROR] Could not clear the backup-in-progress metric during exit cleanup." >&2
+            original_status=70
+        fi
+    fi
+
     if (( retried_restore && METRICS_PUBLISHED )); then
         LAST_RUN_TIMESTAMP="$(date +%s)"
         if (( BORG_STATUS == 0 && OFFSITE_STATUS == 1 && STACK_RESTORE_STATUS == 1 )); then
@@ -139,6 +204,11 @@ on_exit() {
 trap on_exit EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
+if ! write_backup_in_progress_metric 0; then
+    echo "[ERROR] Cannot initialize the backup-in-progress metric; refusing to stop services." >&2
+    exit 70
+fi
 
 repo_id_from_stream() {
     awk -F= '
@@ -234,6 +304,11 @@ else
         done
 
         if (( ${#STOP_SERVICES[@]} > 0 )); then
+            BACKUP_IN_PROGRESS=1
+            if ! write_backup_in_progress_metric 1; then
+                echo "[ERROR] Cannot mark the planned backup maintenance window; refusing to stop services." >&2
+                exit 70
+            fi
             STACK_START_NEEDED=1
             if (cd "$COMPOSE_DIR" && docker compose -f "$COMPOSE_FILE" stop --timeout "$STOP_TIMEOUT" "${STOP_SERVICES[@]}"); then
                 echo "[INFO] Stateful Compose services are stopped; network and metrics dependencies remain available." >&2
@@ -243,6 +318,12 @@ else
                 echo "[ERROR] Failed to stop the backup services; refusing to back up potentially changing data." >&2
             fi
             restore_services || true
+            if (( STACK_START_NEEDED == 0 )); then
+                if ! clear_backup_in_progress; then
+                    echo "[ERROR] Could not clear the backup-in-progress metric after service restoration." >&2
+                    exit 70
+                fi
+            fi
         else
             echo "[WARN] No services required stopping; running Borgmatic against the current on-disk data." >&2
             /usr/local/bin/borgmatic --config "$BORGMATIC_CONFIG" --verbosity -1
@@ -255,6 +336,9 @@ else
         fi
 
         if (( BORG_STATUS == 0 )); then
+            OFFSITE_ATTEMPTED=1
+            OFFSITE_STATUS=0
+            LAST_OFFSITE_ATTEMPT="$(date +%s)"
             if offsite_destination_is_safe; then
                 if /usr/bin/rclone --config "$RCLONE_CONFIG" sync \
                     --fast-list --transfers 4 --checkers 8 --stats 30s --log-level INFO \
@@ -282,7 +366,7 @@ LAST_RUN_TIMESTAMP="$(date +%s)"
 if (( BORG_STATUS == 0 )); then
     LAST_BORG_SUCCESS="$LAST_RUN_TIMESTAMP"
 fi
-if (( OFFSITE_STATUS == 1 )); then
+if (( OFFSITE_ATTEMPTED && OFFSITE_STATUS == 1 )); then
     LAST_OFFSITE_SUCCESS="$LAST_RUN_TIMESTAMP"
 fi
 if (( BORG_STATUS == 0 && OFFSITE_STATUS == 1 && STACK_RESTORE_STATUS == 1 )); then
@@ -312,9 +396,9 @@ servehub_borgmatic_backup_last_success_timestamp_seconds $LAST_BORG_SUCCESS
 # HELP servehub_offsite_backup_last_run_success Whether the most recent rclone synchronization and size verification succeeded.
 # TYPE servehub_offsite_backup_last_run_success gauge
 servehub_offsite_backup_last_run_success $OFFSITE_STATUS
-# HELP servehub_offsite_backup_last_run_timestamp_seconds Unix timestamp of the most recent off-site synchronization attempt.
-# TYPE servehub_offsite_backup_last_run_timestamp_seconds gauge
-servehub_offsite_backup_last_run_timestamp_seconds $LAST_RUN_TIMESTAMP
+# HELP servehub_offsite_backup_last_attempt_timestamp_seconds Unix timestamp of the most recent actual off-site synchronization attempt.
+# TYPE servehub_offsite_backup_last_attempt_timestamp_seconds gauge
+servehub_offsite_backup_last_attempt_timestamp_seconds $LAST_OFFSITE_ATTEMPT
 # HELP servehub_offsite_backup_last_success_timestamp_seconds Unix timestamp of the most recent successful off-site synchronization and verification.
 # TYPE servehub_offsite_backup_last_success_timestamp_seconds gauge
 servehub_offsite_backup_last_success_timestamp_seconds $LAST_OFFSITE_SUCCESS

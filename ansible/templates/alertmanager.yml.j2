@@ -7,6 +7,18 @@ route:
   group_interval: 5m
   repeat_interval: 4h
   receiver: 'telegram-notifications'
+  routes:
+    - matchers:
+        - 'alertname=~"BorgmaticBackupFailed|OffsiteBackupProblem|BackupStackRestoreFailed|BackupPipelineTooOld"'
+      receiver: 'telegram-notifications'
+      repeat_interval: 24h
+
+inhibit_rules:
+  - source_matchers:
+      - 'alertname=~"BorgmaticBackupFailed|OffsiteBackupProblem|BackupStackRestoreFailed"'
+    target_matchers:
+      - 'alertname="BackupPipelineTooOld"'
+    equal: ['server']
 
 receivers:
   - name: 'telegram-notifications'

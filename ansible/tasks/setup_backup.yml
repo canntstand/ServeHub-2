@@ -37,6 +37,21 @@
     - { path: "/etc/servehub", mode: "0700" }
     - { path: "/root/.cache/borg", mode: "0700" }
 
+- name: "[Backup] Инициализация метрики плановой остановки сервисов"
+  ansible.builtin.copy:
+    dest: "{{ backup_metrics_dir }}/backup_in_progress.prom"
+    content: |
+      # HELP servehub_backup_in_progress Whether Compose services are intentionally stopped for a backup.
+      # TYPE servehub_backup_in_progress gauge
+      servehub_backup_in_progress 0
+      # HELP servehub_backup_in_progress_since_timestamp_seconds Unix timestamp when the current backup maintenance window began.
+      # TYPE servehub_backup_in_progress_since_timestamp_seconds gauge
+      servehub_backup_in_progress_since_timestamp_seconds 0
+    owner: root
+    group: root
+    mode: "0644"
+    force: false
+
 - name: "[Backup] Настройка подключения rclone к S3-совместимому хранилищу"
   ansible.builtin.template:
     src: "{{ playbook_dir }}/templates/rclone.conf.j2"
@@ -280,6 +295,7 @@
       Environment=SERVEHUB_BACKUP_STOP_TIMEOUT={{ backup_stop_timeout | default(120) }}
       Environment=SERVEHUB_BACKUP_RESTORE_TIMEOUT={{ backup_restore_timeout | default(180) }}
       ExecStart=/bin/bash /home/{{ deploy_user }}/ServeHub-2/scripts/borgmatic_with_metrics.sh
+      ExecStopPost=/usr/bin/rm -f {{ backup_metrics_dir }}/backup_in_progress.prom
       Nice=19
       IOSchedulingClass=best-effort
       IOSchedulingPriority=7

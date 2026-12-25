@@ -22,10 +22,20 @@ groups:
       - alert: WorkloadNginxDown
         expr: |
           (
-            probe_success{job="blackbox-http", check_name="Workload Nginx health endpoint"} == 0
+            (
+              probe_success{job="blackbox-http", check_name="Workload Nginx health endpoint"} == 0
+            )
+            and on() (
+              up{job="node-exporter-local", server="workload"} == 1
+            )
           )
-          and on() (
-            up{job="node-exporter-local", server="workload"} == 1
+          unless on() (
+            (
+              servehub_backup_in_progress{server="workload"} == 1
+            )
+            and on() (
+              time() - servehub_backup_in_progress_since_timestamp_seconds{server="workload"} < 43200
+            )
           )
         for: 5m
         labels:
@@ -207,47 +217,37 @@ groups:
           summary: "Последний запуск Borgmatic завершился ошибкой"
           description: "Проверь журнал резервного копирования на {{ $labels.instance }}."
 
-      - alert: BorgmaticBackupTooOld
+      - alert: OffsiteBackupProblem
         expr: |
           (
-            (time() - servehub_borgmatic_backup_last_success_timestamp_seconds > 108000)
-            and on(instance) (servehub_borgmatic_backup_last_success_timestamp_seconds > 0)
+            (
+              (servehub_offsite_backup_last_run_success == 0)
+              and on(instance, server)
+              (servehub_offsite_backup_last_attempt_timestamp_seconds > 0)
+            )
+            or
+            (
+              (
+                time() - servehub_offsite_backup_last_success_timestamp_seconds > 108000
+              )
+              and on(instance, server)
+              (servehub_offsite_backup_last_success_timestamp_seconds > 0)
+              and on(instance, server)
+              (
+                servehub_borgmatic_backup_last_success_timestamp_seconds
+                > on(instance, server)
+                servehub_offsite_backup_last_success_timestamp_seconds
+              )
+            )
           )
-          and on(server)
-          up{job=~"node-exporter-local|node-exporter-vps"} == 1
-        for: 10m
-        labels:
-          severity: critical
-        annotations:
-          summary: "Давно не было успешного бэкапа"
-          description: "Последняя успешная копия старше 30 часов на {{ $labels.instance }}."
-
-      - alert: OffsiteBackupFailed
-        expr: |
-          (servehub_offsite_backup_last_run_success == 0)
           and on(server)
           up{job=~"node-exporter-local|node-exporter-vps"} == 1
         for: 5m
         labels:
           severity: critical
         annotations:
-          summary: "Не удалось синхронизировать бэкап в S3"
-          description: "Последняя синхронизация off-site-копии или проверка размеров объектов завершилась ошибкой на {{ $labels.instance }}."
-
-      - alert: OffsiteBackupTooOld
-        expr: |
-          (
-            (time() - servehub_offsite_backup_last_success_timestamp_seconds > 108000)
-            and on(instance) (servehub_offsite_backup_last_success_timestamp_seconds > 0)
-          )
-          and on(server)
-          up{job=~"node-exporter-local|node-exporter-vps"} == 1
-        for: 10m
-        labels:
-          severity: critical
-        annotations:
-          summary: "Давно не было успешной off-site-копии"
-          description: "Последняя проверенная копия в S3 старше 30 часов на {{ $labels.instance }}."
+          summary: "Проблема с резервной копией S3"
+          description: "Последняя попытка синхронизации S3 завершилась ошибкой либо проверенная копия отстаёт от последней успешной локальной копии более чем на 30 часов на {{ $labels.instance }}."
 
       - alert: BackupStackRestoreFailed
         expr: |

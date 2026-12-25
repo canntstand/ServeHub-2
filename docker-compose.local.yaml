@@ -188,7 +188,7 @@ services:
       - "--allow_dynamic_housekeeping=false"
       - "--housekeeping_interval=2m"
       - "--max_housekeeping_interval=2m"
-      - "--disable_metrics=referenced_memory"
+      - "--disable_metrics=advtcp,cpu_topology,cpuset,hugetlb,memory_numa,process,referenced_memory,resctrl,sched,tcp,udp"
       - "--raw_cgroup_prefix_whitelist=/system.slice,/user.slice"
     volumes:
       - /:/rootfs:ro
