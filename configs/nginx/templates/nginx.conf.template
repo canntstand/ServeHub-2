@@ -1,7 +1,11 @@
 map $http_upgrade $connection_upgrade {
     default upgrade;
-    ''      close;
+    ''      '';
 }
+
+# Reuse TLS sessions across connections to the same virtual hosts.
+ssl_session_cache shared:SSL:10m;
+ssl_session_timeout 10m;
 
 server {
     listen 8080;
@@ -52,6 +56,7 @@ server {
 
 server {
     listen 443 ssl default_server;
+    http2 on;
     server_name _;
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
@@ -67,6 +72,7 @@ server {
 
 server {
     listen 443 ssl;
+    http2 on;
     server_name ${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
@@ -96,6 +102,7 @@ server {
 
 server {
     listen 443 ssl;
+    http2 on;
     server_name navidrome.${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
@@ -119,6 +126,7 @@ server {
 
 server {
     listen 443 ssl;
+    http2 on;
     server_name audiobookshelf.${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
@@ -145,6 +153,7 @@ server {
 
 server {
     listen 443 ssl;
+    http2 on;
     server_name nextcloud.${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
@@ -178,6 +187,7 @@ server {
 
 server {
     listen 443 ssl;
+    http2 on;
     server_name vaultwarden.${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
@@ -201,6 +211,7 @@ server {
 
 server {
     listen 443 ssl;
+    http2 on;
     server_name gitea.${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
@@ -231,6 +242,7 @@ server {
 
 server {
     listen 443 ssl;
+    http2 on;
     server_name homebox.${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
@@ -254,6 +266,7 @@ server {
 
 server {
     listen 443 ssl;
+    http2 on;
     server_name grafana.${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
@@ -277,6 +290,7 @@ server {
 
 server {
     listen 443 ssl;
+    http2 on;
     server_name hermes.${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
@@ -313,6 +327,7 @@ server {
 
 server {
     listen 443 ssl;
+    http2 on;
     server_name prometheus.${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
@@ -348,6 +363,7 @@ server {
 
 server {
     listen 443 ssl;
+    http2 on;
     server_name alertmanager.${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
@@ -368,6 +384,7 @@ server {
 
 server {
     listen 443 ssl;
+    http2 on;
     server_name wireguard.${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
@@ -392,6 +409,7 @@ server {
 
 server {
     listen 443 ssl;
+    http2 on;
     server_name adguard.${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
