@@ -318,9 +318,11 @@ else
                 echo "[ERROR] Failed to stop the backup services; refusing to back up potentially changing data." >&2
             fi
             restore_services || true
-            if ! clear_backup_in_progress; then
-                echo "[ERROR] Could not clear the backup-in-progress metric after service restoration." >&2
-                exit 70
+            if (( STACK_START_NEEDED == 0 )); then
+                if ! clear_backup_in_progress; then
+                    echo "[ERROR] Could not clear the backup-in-progress metric after service restoration." >&2
+                    exit 70
+                fi
             fi
         else
             echo "[WARN] No services required stopping; running Borgmatic against the current on-disk data." >&2
