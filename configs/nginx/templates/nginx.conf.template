@@ -168,6 +168,7 @@ server {
 server {
     listen 443 ssl;
     http2 on;
+    gzip on;
     server_name nextcloud.${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
@@ -343,6 +344,7 @@ server {
 server {
     listen 443 ssl;
     http2 on;
+    gzip on;
     server_name prometheus.${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
@@ -379,6 +381,7 @@ server {
 server {
     listen 443 ssl;
     http2 on;
+    gzip on;
     server_name alertmanager.${SERVER_NAME};
 
     ssl_certificate     /etc/letsencrypt/live/${SERVER_NAME}/fullchain.pem;
