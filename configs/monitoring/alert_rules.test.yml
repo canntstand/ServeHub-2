@@ -156,6 +156,48 @@ tests:
         alertname: ProbeFailed
         exp_alerts: []
 
+  - name: planned Workload backup suppresses expected Nginx downtime
+    start_timestamp: "2026-10-25T00:00:00Z"
+    interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter-local",instance="10.8.0.2:9100",server="workload"}'
+        values: '1+0x20'
+      - series: 'probe_success{job="blackbox-http",instance="http://10.8.0.2:8080/health-check",check_name="Workload Nginx health endpoint",dependency="workload"}'
+        values: '0+0x20'
+      - series: 'servehub_backup_in_progress{server="workload"}'
+        values: '1+0x20'
+      - series: 'servehub_backup_in_progress_since_timestamp_seconds{server="workload"}'
+        values: '1792886400+0x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: WorkloadNginxDown
+        exp_alerts: []
+
+  - name: stale backup marker no longer suppresses a real Workload Nginx outage
+    start_timestamp: "2026-10-25T00:00:00Z"
+    interval: 1m
+    input_series:
+      - series: 'up{job="node-exporter-local",instance="10.8.0.2:9100",server="workload"}'
+        values: '1+0x800'
+      - series: 'probe_success{job="blackbox-http",instance="http://10.8.0.2:8080/health-check",check_name="Workload Nginx health endpoint",dependency="workload"}'
+        values: '0+0x800'
+      - series: 'servehub_backup_in_progress{server="workload"}'
+        values: '1+0x800'
+      - series: 'servehub_backup_in_progress_since_timestamp_seconds{server="workload"}'
+        values: '1792886400+0x800'
+    alert_rule_test:
+      - eval_time: 13h
+        alertname: WorkloadNginxDown
+        exp_alerts:
+          - exp_labels:
+              check_name: "Workload Nginx health endpoint"
+              dependency: "workload"
+              instance: "http://10.8.0.2:8080/health-check"
+              job: "blackbox-http"
+              severity: critical
+            exp_annotations:
+              summary: "Nginx на локальном сервере Workload недоступен"
+              description: "Health endpoint локального Nginx не отвечает более 5 минут, хотя Node Exporter локального сервера доступен. Проверки сервисов через Nginx подавлены."
   - name: Workload-routed service failure raises ProbeFailed when dependencies are healthy
     interval: 1m
     input_series:

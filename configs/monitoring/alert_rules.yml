@@ -22,10 +22,20 @@ groups:
       - alert: WorkloadNginxDown
         expr: |
           (
-            probe_success{job="blackbox-http", check_name="Workload Nginx health endpoint"} == 0
+            (
+              probe_success{job="blackbox-http", check_name="Workload Nginx health endpoint"} == 0
+            )
+            and on() (
+              up{job="node-exporter-local", server="workload"} == 1
+            )
           )
-          and on() (
-            up{job="node-exporter-local", server="workload"} == 1
+          unless on() (
+            (
+              servehub_backup_in_progress{server="workload"} == 1
+            )
+            and on() (
+              time() - servehub_backup_in_progress_since_timestamp_seconds{server="workload"} < 43200
+            )
           )
         for: 5m
         labels:

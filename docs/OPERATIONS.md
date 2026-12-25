@@ -50,7 +50,7 @@ sudo systemctl start servehub-vpn-watchdog.service
 
 Используйте `sudo systemctl status borgmatic.timer`, `sudo systemctl start borgmatic.service`, `sudo journalctl -u borgmatic.service -n 200 --no-pager`. По текущей конфигурации Edge планируется около 03:00, Workload — около 04:00, с дополнительным случайным сдвигом. Во время создания локального архива сервисы могут быть остановлены; на Edge недоступность затрагивает большинство приложений VPN/мониторинга.
 
-Проверяйте метрики `servehub_borgmatic_backup_last_run_success`, `servehub_offsite_backup_last_run_success`, `servehub_offsite_backup_last_attempt_timestamp_seconds`, `servehub_backup_pipeline_last_run_success` и `servehub_offsite_backup_last_success_timestamp_seconds`. Детали и восстановление — [BACKUPS.md](BACKUPS.md). S3-префиксы являются зеркалами, а не независимыми точками восстановления; периодически выполняйте фактическое тестовое восстановление.
+Проверяйте метрики `servehub_borgmatic_backup_last_run_success`, `servehub_offsite_backup_last_run_success`, `servehub_offsite_backup_last_attempt_timestamp_seconds`, `servehub_backup_pipeline_last_run_success`, `servehub_offsite_backup_last_success_timestamp_seconds` и `servehub_backup_in_progress`. Детали и восстановление — [BACKUPS.md](BACKUPS.md). S3-префиксы являются зеркалами, а не независимыми точками восстановления; периодически выполняйте фактическое тестовое восстановление.
 
 ## Hermes
 
