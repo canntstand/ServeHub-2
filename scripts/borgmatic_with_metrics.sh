@@ -336,8 +336,6 @@ else
         fi
 
         if (( BORG_STATUS == 0 )); then
-            # A local backup failure must not be reported as a new S3 sync failure.
-            # Update off-site status and attempt time only when this stage is reached.
             OFFSITE_ATTEMPTED=1
             OFFSITE_STATUS=0
             LAST_OFFSITE_ATTEMPT="$(date +%s)"
