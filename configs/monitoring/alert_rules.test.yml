@@ -431,10 +431,10 @@ tests:
       - series: 'up{job="node-exporter-local",instance="10.8.0.2:9100",server="workload"}'
         values: '1+0x20'
     alert_rule_test:
-      - eval_time: 10m
+      - eval_time: 12m
         alertname: OffsiteBackupProblem
         exp_alerts: []
-      - eval_time: 10m
+      - eval_time: 12m
         alertname: BackupPipelineTooOld
         exp_alerts:
           - exp_labels:
