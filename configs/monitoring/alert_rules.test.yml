@@ -340,6 +340,19 @@ tests:
               summary: "Проверка доступности не пройдена: Grafana"
               description: "Цель https://grafana.example.com/api/health не проходит HTTP(S)-проверку более 10 минут."
 
+  - name: Blackbox certificate remains outside warning threshold at 35 days
+    start_timestamp: "2026-10-25T00:00:00Z"
+    interval: 1m
+    input_series:
+      - series: 'probe_ssl_earliest_cert_expiry{job="blackbox-tls",instance="https://grafana.example.com/",check_name="Wildcard TLS certificate"}'
+        values: '1795928400+0x300'
+      - series: 'probe_success{job="blackbox-tls",instance="https://grafana.example.com/",check_name="Wildcard TLS certificate"}'
+        values: '1+0x300'
+    alert_rule_test:
+      - eval_time: 5h
+        alertname: CertificateExpiringSoon
+        exp_alerts: []
+
   - name: Blackbox certificate expiration raises warning
     start_timestamp: "2026-10-25T00:00:00Z"
     interval: 1m

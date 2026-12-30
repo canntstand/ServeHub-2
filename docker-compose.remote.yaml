@@ -42,6 +42,10 @@ services:
       timeout: 10s
       retries: 3
       start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
 
   blackbox-exporter:
     image: prom/blackbox-exporter:v0.30.0
@@ -78,7 +82,7 @@ services:
 
 
   adguardhome:
-    image: adguard/adguardhome:v1.0.2
+    image: adguard/adguardhome:v1.0.3
     container_name: adguardhome
     logging: *default-logging
     restart: unless-stopped
@@ -91,7 +95,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 512M
     depends_on:
       wg-easy:
         condition: service_healthy
@@ -120,6 +124,10 @@ services:
         condition: service_started
       wg-easy:
         condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128M
 
   node-exporter:
     image: prom/node-exporter:v1.13.1
@@ -151,13 +159,13 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 128M
     depends_on:
       wg-easy:
         condition: service_healthy
 
   cadvisor:
-    image: ghcr.io/google/cadvisor:0.61.1
+    image: ghcr.io/google/cadvisor:0.62.0
     container_name: cadvisor
     logging: *default-logging
     restart: unless-stopped
@@ -193,7 +201,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 768M
     depends_on:
       wg-easy:
         condition: service_healthy
@@ -222,7 +230,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 512M
 
   alertmanager:
     image: prom/alertmanager:v0.35.1
@@ -249,13 +257,13 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 256M
     depends_on:
       wg-easy:
         condition: service_healthy
 
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     container_name: prometheus
     logging: *default-logging
     restart: unless-stopped
@@ -294,7 +302,7 @@ services:
           memory: 1G
 
   grafana:
-    image: grafana/grafana:13.4.0-slim
+    image: grafana/grafana:13.4.1-slim
     container_name: grafana
     logging: *default-logging
     restart: unless-stopped
@@ -359,7 +367,7 @@ services:
           memory: 128M
 
   alloy:
-    image: grafana/alloy:v1.22.1
+    image: grafana/alloy:v1.23.0
     container_name: alloy
     restart: unless-stopped
     security_opt:
@@ -383,7 +391,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 512M
 
   hermes:
     image: nousresearch/hermes-agent:v0.23.6
@@ -397,6 +405,7 @@ services:
     cap_add:
       - CHOWN
       - DAC_OVERRIDE
+      - FOWNER
       - SETGID
       - SETUID
     security_opt:
@@ -425,7 +434,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 2G
           cpus: "1.0"
 
 networks:

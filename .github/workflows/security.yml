@@ -70,17 +70,17 @@ jobs:
         run: |
           docker run --rm --entrypoint /bin/alloy \
             -v "$GITHUB_WORKSPACE/configs/alloy:/etc/alloy:ro" \
-            grafana/alloy:v1.22.1 validate /etc/alloy/remote.alloy
+            grafana/alloy:v1.23.0 validate /etc/alloy/remote.alloy
           docker run --rm --entrypoint /bin/alloy \
             -v "$GITHUB_WORKSPACE/configs/alloy:/etc/alloy:ro" \
-            grafana/alloy:v1.22.1 validate /etc/alloy/local.alloy
+            grafana/alloy:v1.23.0 validate /etc/alloy/local.alloy
       - name: Test Prometheus alert rules
         id: prometheus_rules_validation
         continue-on-error: true
         run: |
           docker run --rm --entrypoint promtool \
             -v "$GITHUB_WORKSPACE/configs/monitoring:/etc/prometheus:ro" \
-            prom/prometheus:v3.16.0 \
+            prom/prometheus:v3.17.0 \
             test rules /etc/prometheus/alert_rules.test.yml
       - name: Validate Alertmanager configuration
         id: alertmanager_validation
@@ -135,7 +135,7 @@ jobs:
             "git+https://github.com/ansible-collections/community.library_inventory_filtering.git,1.1.5"
           ansible-galaxy collection install --no-deps \
             "git+https://github.com/ansible-collections/ansible.posix.git,2.2.2" \
-            "git+https://github.com/ansible-collections/community.docker.git,5.4.1"
+            "git+https://github.com/ansible-collections/community.docker.git,5.4.2"
           ansible-playbook -i ansible/inventory.ini ansible/deploy.yml --syntax-check
           ansible-playbook -i ansible/inventory.ini gui-installer/preflight_edge.yml --syntax-check
       - name: Report Ansible lint findings (non-blocking initially)
@@ -304,12 +304,11 @@ jobs:
             exit 1
           fi
           non_blocking_critical_images=(
-            "advplyr/audiobookshelf:2.38.0"
             "nginx:1.30.9"
             "nousresearch/hermes-agent:v0.23.6"
-            "nextcloud:34-apache"
+            "advplyr/audiobookshelf:3.0.1"
+            "nextcloud:35-apache"
             "postgres:18.7"
-            "vaultwarden/server:1.37.5"
           )
           critical_failed=$build_failed
           for image in "${images[@]}"; do
@@ -390,19 +389,19 @@ jobs:
         run: |
           mkdir -p frontend/dist
           touch frontend/dist/.gitkeep
-          go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.7
           "$(go env GOPATH)/bin/wails" generate module
           test -s frontend/wailsjs/go/main/App.js
           test -s frontend/wailsjs/runtime/runtime.js
       - name: Set up Node.js
         uses: actions/setup-node@v7.2.0
         with:
-          node-version: "26.15.0"
+          node-version: "26.15.1"
           package-manager-cache: false
       - name: Set up pnpm
         uses: pnpm/action-setup@v6.1.1
         with:
-          version: 10.26.0
+          version: 12.31.0
       - name: Install frontend dependencies
         working-directory: gui-installer/frontend
         run: pnpm install --frozen-lockfile

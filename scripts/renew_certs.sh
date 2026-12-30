@@ -43,8 +43,8 @@ if [[ ! -s "$CERT_FILE" ]]; then
     exit 1
 fi
 
-if openssl x509 -checkend 2592000 -noout -in "$CERT_FILE" >/dev/null 2>&1; then
-    log_info "Сертификат действителен более 30 дней; продление не требуется."
+if openssl x509 -checkend 3456000 -noout -in "$CERT_FILE" >/dev/null 2>&1; then
+    log_info "Сертификат действителен более 40 дней; продление не требуется."
     exit 0
 fi
 
