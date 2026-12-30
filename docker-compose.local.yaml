@@ -379,7 +379,7 @@ services:
           memory: 256M
 
   nextcloud:
-    image: nextcloud:34-apache
+    image: nextcloud:35-apache
     container_name: nextcloud
     logging: *default-logging
     restart: unless-stopped
@@ -431,7 +431,7 @@ services:
         aliases:
           - nextcloud-proxy
   nextcloud-cron:
-    image: nextcloud:34-apache
+    image: nextcloud:35-apache
     container_name: nextcloud-cron
     restart: unless-stopped
     volumes:
