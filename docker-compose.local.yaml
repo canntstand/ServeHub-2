@@ -87,7 +87,7 @@ services:
           memory: 1G
 
   homepage:
-    image: ghcr.io/gethomepage/homepage:v2.9.1
+    image: ghcr.io/gethomepage/homepage:v2.11.0
     container_name: homepage
     restart: unless-stopped
     logging: *default-logging
@@ -113,7 +113,7 @@ services:
         aliases:
           - homepage-proxy
   nginx-exporter:
-    image: nginx/nginx-prometheus-exporter:1.5.3
+    image: nginx/nginx-prometheus-exporter:1.5.5
     container_name: nginx-exporter
     restart: unless-stopped
     cap_drop:
@@ -173,7 +173,7 @@ services:
           memory: 1G
 
   cadvisor:
-    image: ghcr.io/google/cadvisor:0.61.1
+    image: ghcr.io/google/cadvisor:0.62.0
     container_name: cadvisor
     logging: *default-logging
     restart: unless-stopped
@@ -238,7 +238,7 @@ services:
           memory: 128M
 
   alloy:
-    image: grafana/alloy:v1.22.1
+    image: grafana/alloy:v1.23.0
     container_name: alloy
     restart: unless-stopped
     security_opt:
@@ -286,7 +286,7 @@ services:
 
   navidrome:
     container_name: navidrome
-    image: deluan/navidrome:0.65.0
+    image: deluan/navidrome:0.66.0
     restart: unless-stopped
     logging: *default-logging
     expose:
@@ -310,7 +310,7 @@ services:
           - navidrome-proxy
   audiobookshelf:
     container_name: audiobookshelf
-    image: advplyr/audiobookshelf:2.38.0
+    image: advplyr/audiobookshelf:2.39.0
     logging: *default-logging
     restart: unless-stopped
     expose:
@@ -465,7 +465,7 @@ services:
           memory: 1G
 
   vaultwarden:
-    image: vaultwarden/server:1.37.5
+    image: vaultwarden/server:1.38.0
     container_name: vaultwarden
     logging: *default-logging
     restart: unless-stopped
@@ -495,7 +495,7 @@ services:
         aliases:
           - vaultwarden-proxy
   gitea:
-    image: gitea/gitea:28.4.0
+    image: gitea/gitea:28.5.0
     container_name: gitea
     logging: *default-logging
     environment:
