@@ -306,6 +306,8 @@ jobs:
           non_blocking_critical_images=(
             "nginx:1.30.9"
             "nousresearch/hermes-agent:v0.23.6"
+            "advplyr/audiobookshelf:3.0.1"
+            "nextcloud:35-apache"
             "postgres:18.7"
           )
           critical_failed=$build_failed
