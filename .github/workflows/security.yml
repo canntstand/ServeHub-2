@@ -400,7 +400,7 @@ jobs:
       - name: Set up pnpm
         uses: pnpm/action-setup@v6.1.1
         with:
-          version: 10.26.0
+          version: 12.31.0
       - name: Install frontend dependencies
         working-directory: gui-installer/frontend
         run: pnpm install --frozen-lockfile

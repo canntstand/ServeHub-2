@@ -2,7 +2,7 @@
   "name": "frontend",
   "private": true,
   "version": "0.0.0",
-  "packageManager": "pnpm@10.26.0",
+  "packageManager": "pnpm@12.31.0",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -10,9 +10,6 @@
     "preview": "vite preview"
   },
   "devDependencies": {
-    "vite": "^7.3.8"
-  },
-  "optionalDependencies": {
-    "@rollup/rollup-linux-x64-gnu": "^4.62.2"
+    "vite": "^8.4.6"
   }
 }
