@@ -42,7 +42,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 256M
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:8080/health-check"]
       interval: 30s
@@ -84,7 +84,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 512M
 
   homepage:
     image: ghcr.io/gethomepage/homepage:v2.11.0
@@ -105,7 +105,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 512M
 
     networks:
       default: {}
@@ -135,7 +135,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 128M
 
   node-exporter:
     image: prom/node-exporter:v1.13.1
@@ -170,7 +170,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 128M
 
   cadvisor:
     image: ghcr.io/google/cadvisor:0.62.0
@@ -205,7 +205,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 768M
 
   docker-socket-proxy:
     image: tecnativa/docker-socket-proxy:3.4
@@ -261,6 +261,10 @@ services:
         condition: service_healthy
       docker-socket-proxy:
         condition: service_started
+    deploy:
+      resources:
+        limits:
+          memory: 768M
 
   amnezia-client:
     build:
@@ -283,6 +287,10 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 128M
 
   navidrome:
     container_name: navidrome
@@ -301,7 +309,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 512M
 
     networks:
       default: {}
@@ -354,7 +362,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 512M
 
   nextcloud-redis:
     image: redis:8.12.2
@@ -368,7 +376,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 256M
 
   nextcloud:
     image: nextcloud:34-apache
@@ -409,7 +417,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 3G
+          memory: 2G
     healthcheck:
       test: ["CMD-SHELL", "test -f /var/www/html/config/config.php && php occ status"]
       interval: 1m30s
@@ -462,7 +470,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 512M
 
   vaultwarden:
     image: vaultwarden/server:1.38.0
@@ -487,7 +495,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 512M
 
     networks:
       default: {}
@@ -521,6 +529,10 @@ services:
       reverse_proxy:
         aliases:
           - gitea-proxy
+    deploy:
+      resources:
+        limits:
+          memory: 2G
   homebox-db:
     image: postgres:18.7
     container_name: homebox-db
@@ -540,7 +552,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: 1G
+          memory: 512M
 
   homebox:
     image: ghcr.io/sysadminsmedia/homebox:0.27.1
