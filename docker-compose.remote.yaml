@@ -78,7 +78,7 @@ services:
 
 
   adguardhome:
-    image: adguard/adguardhome:v1.0.2
+    image: adguard/adguardhome:v1.0.3
     container_name: adguardhome
     logging: *default-logging
     restart: unless-stopped
@@ -157,7 +157,7 @@ services:
         condition: service_healthy
 
   cadvisor:
-    image: ghcr.io/google/cadvisor:0.61.1
+    image: ghcr.io/google/cadvisor:0.62.0
     container_name: cadvisor
     logging: *default-logging
     restart: unless-stopped
@@ -255,7 +255,7 @@ services:
         condition: service_healthy
 
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     container_name: prometheus
     logging: *default-logging
     restart: unless-stopped
@@ -294,7 +294,7 @@ services:
           memory: 1G
 
   grafana:
-    image: grafana/grafana:13.4.0-slim
+    image: grafana/grafana:13.4.1-slim
     container_name: grafana
     logging: *default-logging
     restart: unless-stopped
@@ -359,7 +359,7 @@ services:
           memory: 128M
 
   alloy:
-    image: grafana/alloy:v1.22.1
+    image: grafana/alloy:v1.23.0
     container_name: alloy
     restart: unless-stopped
     security_opt:
