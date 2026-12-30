@@ -318,7 +318,7 @@ services:
           - navidrome-proxy
   audiobookshelf:
     container_name: audiobookshelf
-    image: advplyr/audiobookshelf:2.39.0
+    image: advplyr/audiobookshelf:3.0.1
     logging: *default-logging
     restart: unless-stopped
     expose:
