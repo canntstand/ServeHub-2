@@ -304,12 +304,10 @@ jobs:
             exit 1
           fi
           non_blocking_critical_images=(
-            "advplyr/audiobookshelf:2.38.0"
             "nginx:1.30.9"
             "nousresearch/hermes-agent:v0.23.6"
             "nextcloud:34-apache"
             "postgres:18.7"
-            "vaultwarden/server:1.37.5"
           )
           critical_failed=$build_failed
           for image in "${images[@]}"; do
@@ -390,7 +388,7 @@ jobs:
         run: |
           mkdir -p frontend/dist
           touch frontend/dist/.gitkeep
-          go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
+          go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.7
           "$(go env GOPATH)/bin/wails" generate module
           test -s frontend/wailsjs/go/main/App.js
           test -s frontend/wailsjs/runtime/runtime.js
